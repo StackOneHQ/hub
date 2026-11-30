@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ConnectorConfigField } from '../types';
 import {
+    type BuiltCredentialsPayload,
     buildCredentialsPayload,
     clearedFieldKeys,
     withoutClearedFields,
@@ -212,5 +213,16 @@ describe('clearedFieldKeys', () => {
         );
 
         expect(actual).toEqual([]);
+    });
+});
+
+describe('BuiltCredentialsPayload', () => {
+    it('is not satisfied by a payload whose cleared fields were dropped', () => {
+        const filled = withoutClearedFields({ apiUrl: 'https://api.example.com', region: null });
+
+        // @ts-expect-error a filled-only payload no longer tells the API which fields to clear
+        const payload: BuiltCredentialsPayload = filled;
+
+        expect(payload).toEqual({ apiUrl: 'https://api.example.com' });
     });
 });
