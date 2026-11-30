@@ -568,7 +568,6 @@ export const useIntegrationPicker = ({
                 editingSecrets,
                 editing: !!prefillAccount,
             });
-            const filledCredentials = withoutClearedFields(credentials);
 
             const shouldRedirectForOAuth =
                 authConfig?.type === 'oauth2' &&
@@ -690,7 +689,7 @@ export const useIntegrationPicker = ({
                 const response = await connectAccount({
                     baseUrl,
                     token,
-                    credentials: filledCredentials,
+                    credentials: withoutClearedFields(credentials),
                     integrationId: selectedIntegration.integration_id,
                 });
                 if (!response) {
