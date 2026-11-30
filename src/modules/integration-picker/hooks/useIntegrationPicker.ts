@@ -18,7 +18,11 @@ import {
     isFalconConnectorConfig,
     isLegacyConnectorConfig,
 } from '../types';
-import { buildCredentialsPayload, withoutClearedFields } from '../utils/credentialsPayload';
+import {
+    buildCredentialsPayload,
+    clearedFieldKeys,
+    withoutClearedFields,
+} from '../utils/credentialsPayload';
 import { buildOAuthPopupUrl } from '../utils/oauthPopupUrl';
 import { describeConnectError, errorStatus } from '../utils/requestErrors';
 
@@ -618,6 +622,7 @@ export const useIntegrationPicker = ({
                     token,
                     connectionAttemptId: attemptId,
                     credentials: filledCredentials,
+                    clearedCredentialKeys: clearedFieldKeys(credentials),
                 });
 
                 const width = 1024;

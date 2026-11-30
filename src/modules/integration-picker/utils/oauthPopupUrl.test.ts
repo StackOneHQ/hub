@@ -7,6 +7,7 @@ const base = {
     redirectUri: 'https://app.stackone.com/embedded/accounts/callback',
     token: 'session-token',
     connectionAttemptId: 'attempt-1',
+    clearedCredentialKeys: [],
 };
 
 describe('buildOAuthPopupUrl', () => {
@@ -27,5 +28,27 @@ describe('buildOAuthPopupUrl', () => {
         expect(actual).toBe(
             'https://api.stackone.com/connect/oauth2/integration-1?redirect_uri=https%3A%2F%2Fapp.stackone.com%2Fembedded%2Faccounts%2Fcallback&token=session-token&connection_attempt_id=attempt-1&subdomain=acme%20corp&region=eu%26us',
         );
+    });
+
+    describe('when an account edit cleared fields', () => {
+        it('names them once, comma-separated and encoded, after the credentials', () => {
+            const actual = buildOAuthPopupUrl({
+                ...base,
+                credentials: { subdomain: 'acme' },
+                clearedCredentialKeys: ['region', 'team id'],
+            });
+
+            expect(actual).toBe(
+                'https://api.stackone.com/connect/oauth2/integration-1?redirect_uri=https%3A%2F%2Fapp.stackone.com%2Fembedded%2Faccounts%2Fcallback&token=session-token&connection_attempt_id=attempt-1&subdomain=acme&cleared_credential_keys=region%2Cteam%20id',
+            );
+        });
+    });
+
+    describe('when no field was cleared', () => {
+        it('leaves the cleared keys parameter out', () => {
+            const actual = buildOAuthPopupUrl({ ...base, credentials: { subdomain: 'acme' } });
+
+            expect(actual).not.toContain('cleared_credential_keys');
+        });
     });
 });

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { ConnectorConfigField } from '../types';
-import { buildCredentialsPayload, withoutClearedFields } from './credentialsPayload';
+import {
+    buildCredentialsPayload,
+    clearedFieldKeys,
+    withoutClearedFields,
+} from './credentialsPayload';
 
 const field = (overrides: Partial<ConnectorConfigField>): ConnectorConfigField => ({
     label: overrides.key ?? 'field',
@@ -183,5 +187,30 @@ describe('withoutClearedFields', () => {
         const actual = withoutClearedFields({ apiUrl: 'https://api.example.com', region: null });
 
         expect(actual).toEqual({ apiUrl: 'https://api.example.com' });
+    });
+});
+
+describe('clearedFieldKeys', () => {
+    it('returns only the cleared fields', () => {
+        const actual = clearedFieldKeys({
+            apiUrl: 'https://api.example.com',
+            region: null,
+            retries: null,
+        });
+
+        expect(actual).toEqual(['region', 'retries']);
+    });
+
+    it('returns none for a new account', () => {
+        const actual = clearedFieldKeys(
+            buildCredentialsPayload({
+                formData: { apiUrl: 'https://api.example.com', region: '' },
+                fields: shownFields,
+                editingSecrets: new Set(),
+                editing: false,
+            }),
+        );
+
+        expect(actual).toEqual([]);
     });
 });

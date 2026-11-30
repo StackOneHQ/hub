@@ -69,3 +69,8 @@ export const withoutClearedFields = (credentials: CredentialsPayload): Record<st
     Object.fromEntries(
         Object.entries(credentials).filter((entry): entry is [string, string] => entry[1] !== null),
     );
+
+export const clearedFieldKeys = (credentials: CredentialsPayload): string[] =>
+    Object.entries(credentials)
+        .filter(([, value]) => value === null)
+        .map(([key]) => key);
