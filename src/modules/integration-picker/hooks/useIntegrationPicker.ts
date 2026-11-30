@@ -18,11 +18,7 @@ import {
     isFalconConnectorConfig,
     isLegacyConnectorConfig,
 } from '../types';
-import {
-    buildCredentialsPayload,
-    clearedFieldKeys,
-    withoutClearedFields,
-} from '../utils/credentialsPayload';
+import { buildCredentialsPayload, withoutClearedFields } from '../utils/credentialsPayload';
 import { buildOAuthPopupUrl } from '../utils/oauthPopupUrl';
 import { describeConnectError, errorStatus } from '../utils/requestErrors';
 
@@ -621,8 +617,7 @@ export const useIntegrationPicker = ({
                     redirectUri: `${dashboardUrl}/embedded/accounts/callback`,
                     token,
                     connectionAttemptId: attemptId,
-                    credentials: filledCredentials,
-                    clearedCredentialKeys: clearedFieldKeys(credentials),
+                    credentials,
                 });
 
                 const width = 1024;

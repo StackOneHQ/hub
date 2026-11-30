@@ -7,7 +7,6 @@ const base = {
     redirectUri: 'https://app.stackone.com/embedded/accounts/callback',
     token: 'session-token',
     connectionAttemptId: 'attempt-1',
-    clearedCredentialKeys: [],
 };
 
 describe('buildOAuthPopupUrl', () => {
@@ -34,13 +33,21 @@ describe('buildOAuthPopupUrl', () => {
         it('names them once, comma-separated and encoded, after the credentials', () => {
             const actual = buildOAuthPopupUrl({
                 ...base,
-                credentials: { subdomain: 'acme' },
-                clearedCredentialKeys: ['region', 'team id'],
+                credentials: { region: null, subdomain: 'acme', 'team id': null },
             });
 
             expect(actual).toBe(
                 'https://api.stackone.com/connect/oauth2/integration-1?redirect_uri=https%3A%2F%2Fapp.stackone.com%2Fembedded%2Faccounts%2Fcallback&token=session-token&connection_attempt_id=attempt-1&subdomain=acme&cleared_credential_keys=region%2Cteam%20id',
             );
+        });
+
+        it('never sends a cleared field as a value', () => {
+            const actual = buildOAuthPopupUrl({
+                ...base,
+                credentials: { region: null, subdomain: 'acme' },
+            });
+
+            expect(actual).not.toContain('region=');
         });
     });
 
