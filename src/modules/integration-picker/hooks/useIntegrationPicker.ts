@@ -19,6 +19,7 @@ import {
     isLegacyConnectorConfig,
 } from '../types';
 import { buildCredentialsPayload, withoutClearedFields } from '../utils/credentialsPayload';
+import { buildOAuthPopupUrl } from '../utils/oauthPopupUrl';
 import { describeConnectError, errorStatus } from '../utils/requestErrors';
 
 // Shared retry configuration for queries
@@ -610,12 +611,13 @@ export const useIntegrationPicker = ({
                     console.debug('[hub] connection attempt created', { attemptId });
                 }
 
-                const callbackEmbeddedAccountsUrl = encodeURIComponent(
-                    `${dashboardUrl}/embedded/accounts/callback`,
-                );
-                let windowUrl = `${baseUrl}/connect/oauth2/${selectedIntegration.integration_id}?redirect_uri=${callbackEmbeddedAccountsUrl}&token=${token}&connection_attempt_id=${attemptId}`;
-                Object.keys(filledCredentials).forEach((key) => {
-                    windowUrl += `&${key}=${encodeURIComponent(filledCredentials[key])}`;
+                const windowUrl = buildOAuthPopupUrl({
+                    baseUrl,
+                    integrationId: selectedIntegration.integration_id,
+                    redirectUri: `${dashboardUrl}/embedded/accounts/callback`,
+                    token,
+                    connectionAttemptId: attemptId,
+                    credentials: filledCredentials,
                 });
 
                 const width = 1024;
