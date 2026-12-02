@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.1](https://github.com/StackOneHQ/hub/compare/hub-v1.15.0...hub-v1.15.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **ENG-4462:** send cleared optional fields to the OAuth popup ([#258](https://github.com/StackOneHQ/hub/issues/258)) ([3d344ff](https://github.com/StackOneHQ/hub/commit/3d344ff3641bc079689366950f97f59a99f04ace))
+
 ## [1.15.0](https://github.com/StackOneHQ/hub/compare/hub-v1.14.2...hub-v1.15.0) (2026-11-25)
 
 
