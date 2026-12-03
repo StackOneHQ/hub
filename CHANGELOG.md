@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.15.2](https://github.com/StackOneHQ/hub/compare/hub-v1.15.1...hub-v1.15.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* **deps:** bump zod to 4.6.7 in the vite and nextjs sandboxes ([#264](https://github.com/StackOneHQ/hub/issues/264)) ([569629a](https://github.com/StackOneHQ/hub/commit/569629abb42157b0820d78b72138157a92c33a00))
+* **ENG-4836:** keep the Hub connector list where it was on Back ([#265](https://github.com/StackOneHQ/hub/issues/265)) ([e00a315](https://github.com/StackOneHQ/hub/commit/e00a31590a7af0de6e62d2c9affc4e90ffb85aa7))
+
 ## [1.15.1](https://github.com/StackOneHQ/hub/compare/hub-v1.15.0...hub-v1.15.1) (2026-12-02)
 
 
