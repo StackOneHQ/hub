@@ -7,6 +7,8 @@ interface IntegrationListViewProps {
     onSelect: (integration: Integration) => void;
     selectedCategory: string | null;
     search: string;
+    initialScrollTop?: number;
+    onScrollTopChange?: (scrollTop: number | undefined) => void;
 }
 
 export const IntegrationListView: React.FC<IntegrationListViewProps> = ({
@@ -14,9 +16,11 @@ export const IntegrationListView: React.FC<IntegrationListViewProps> = ({
     onSelect,
     selectedCategory,
     search,
+    initialScrollTop,
+    onScrollTopChange,
 }) => {
     if (!integrations.length) {
-        return <div>No integrations found.</div>;
+        return <div>No connectors found.</div>;
     }
 
     return (
@@ -25,6 +29,8 @@ export const IntegrationListView: React.FC<IntegrationListViewProps> = ({
             onSelect={onSelect}
             selectedCategory={selectedCategory}
             search={search}
+            initialScrollTop={initialScrollTop}
+            onScrollTopChange={onScrollTopChange}
         />
     );
 };

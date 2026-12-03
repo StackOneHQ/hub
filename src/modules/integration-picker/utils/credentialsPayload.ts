@@ -3,6 +3,11 @@ import { isSecretPlaceholder } from './secretPlaceholder';
 
 export type CredentialsPayload = Record<string, string | null>;
 
+declare const builtPayload: unique symbol;
+
+/** Made only by `buildCredentialsPayload`, so its cleared fields are still `null` for the API to remove. */
+export type BuiltCredentialsPayload = CredentialsPayload & { readonly [builtPayload]: true };
+
 export const shownFieldValue = (field: ConnectorConfigField): string =>
     field.value === undefined ? '' : field.value.toString();
 
@@ -54,7 +59,7 @@ export const buildCredentialsPayload = ({
     fields: ConnectorConfigField[];
     editingSecrets: Set<string>;
     editing: boolean;
-}): CredentialsPayload => {
+}): BuiltCredentialsPayload => {
     const keptSecrets = untouchedSecretKeys(formData, fields, editingSecrets);
     const cleared = editing ? emptiedKeys(formData, fields) : new Set<string>();
 
@@ -62,10 +67,15 @@ export const buildCredentialsPayload = ({
         Object.entries(formData)
             .filter(([key, value]) => !keptSecrets.has(key) && (value !== '' || cleared.has(key)))
             .map(([key, value]) => [key, cleared.has(key) ? null : value]),
-    );
+    ) as BuiltCredentialsPayload;
 };
 
 export const withoutClearedFields = (credentials: CredentialsPayload): Record<string, string> =>
     Object.fromEntries(
         Object.entries(credentials).filter((entry): entry is [string, string] => entry[1] !== null),
     );
+
+export const clearedFieldKeys = (credentials: CredentialsPayload): string[] =>
+    Object.entries(credentials)
+        .filter(([, value]) => value === null)
+        .map(([key]) => key);

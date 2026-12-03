@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ConnectorConfigField } from '../types';
-import { buildCredentialsPayload, withoutClearedFields } from './credentialsPayload';
+import {
+    type BuiltCredentialsPayload,
+    buildCredentialsPayload,
+    clearedFieldKeys,
+    withoutClearedFields,
+} from './credentialsPayload';
 
 const field = (overrides: Partial<ConnectorConfigField>): ConnectorConfigField => ({
     label: overrides.key ?? 'field',
@@ -183,5 +188,41 @@ describe('withoutClearedFields', () => {
         const actual = withoutClearedFields({ apiUrl: 'https://api.example.com', region: null });
 
         expect(actual).toEqual({ apiUrl: 'https://api.example.com' });
+    });
+});
+
+describe('clearedFieldKeys', () => {
+    it('returns only the cleared fields', () => {
+        const actual = clearedFieldKeys({
+            apiUrl: 'https://api.example.com',
+            region: null,
+            retries: null,
+        });
+
+        expect(actual).toEqual(['region', 'retries']);
+    });
+
+    it('returns none for a new account', () => {
+        const actual = clearedFieldKeys(
+            buildCredentialsPayload({
+                formData: { apiUrl: 'https://api.example.com', region: '' },
+                fields: shownFields,
+                editingSecrets: new Set(),
+                editing: false,
+            }),
+        );
+
+        expect(actual).toEqual([]);
+    });
+});
+
+describe('BuiltCredentialsPayload', () => {
+    it('is not satisfied by a payload whose cleared fields were dropped', () => {
+        const filled = withoutClearedFields({ apiUrl: 'https://api.example.com', region: null });
+
+        // @ts-expect-error a filled-only payload no longer tells the API which fields to clear
+        const payload: BuiltCredentialsPayload = filled;
+
+        expect(payload).toEqual({ apiUrl: 'https://api.example.com' });
     });
 });
