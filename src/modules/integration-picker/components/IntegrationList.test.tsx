@@ -33,7 +33,7 @@ describe('IntegrationListHeader', () => {
     it('calls them connectors in the search placeholder', () => {
         const html = renderHeader('');
 
-        expect(html).toContain('placeholder="Search connectors"');
+        expect(html).toContain('placeholder="Search Connectors"');
         expect(html).not.toMatch(/integrations/i);
     });
 

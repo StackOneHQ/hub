@@ -128,7 +128,7 @@ export const IntegrationListHeader: React.FC<{
                 <Flex grow direction={FlexDirection.Vertical} align={FlexAlign.Stretch}>
                     <Input
                         name="search"
-                        placeholder="Search connectors"
+                        placeholder="Search Connectors"
                         variant="ghost"
                         size="large"
                         value={search}
