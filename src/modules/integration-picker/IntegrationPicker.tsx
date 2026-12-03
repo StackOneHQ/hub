@@ -98,8 +98,7 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
         [selectedCategory, hubData],
     );
 
-    // A kept category whose last connector went away is cleared, not only hidden, or a later
-    // refresh that brings it back would switch the filter on again.
+    // Cleared, not only hidden, or a refresh that brings the category back would reapply it.
     useEffect(() => {
         if (hubData && selectedCategory !== listedCategory) setSelectedCategory(null);
     }, [hubData, selectedCategory, listedCategory]);
@@ -110,7 +109,6 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
     const connectorHeader = !isLoading && connectorData?.config != null;
     const loneClose = Boolean(closable) && !connectorHeader && (isLoading || hasError);
 
-    // Leaves the category filter, search and scroll offset alone, so Back returns to the same place.
     const onBack = () => {
         setSelectedIntegration(null);
         resetConnectionState();

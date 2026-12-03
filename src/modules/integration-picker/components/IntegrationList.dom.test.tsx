@@ -3,7 +3,7 @@ import { act } from 'react';
 import { type Root, createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Integration } from '../types';
-import { IntegrationList } from './IntegrationList';
+import { IntegrationList, IntegrationListHeader } from './IntegrationList';
 
 const integration = (name: string): Integration => ({
     active: true,
@@ -102,5 +102,37 @@ describe('IntegrationList scroll offset', () => {
 
         expect(onScrollTopChange).toHaveBeenCalledExactlyOnceWith(240);
         expect(onSelect).toHaveBeenCalledWith(integrations[1]);
+    });
+});
+
+describe('IntegrationListHeader pill row', () => {
+    it('brings the kept category pill into view when the header mounts again', () => {
+        const categories = ['Alpha', 'Bravo', 'Charlie'].map((name, index) => ({
+            ...integration(name),
+            type: ['crm', 'ats', 'scheduling'][index],
+        }));
+        // Only the last pill sits past the right edge of the row.
+        vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+            this: HTMLElement,
+        ) {
+            const right = this.textContent === 'SCHEDULING' ? 460 : 300;
+            return { right } as DOMRect;
+        });
+
+        act(() =>
+            root.render(
+                <IntegrationListHeader
+                    integrations={categories}
+                    selectedCategory="scheduling"
+                    onCategoryChange={vi.fn()}
+                    search=""
+                    onSearchChange={vi.fn()}
+                />,
+            ),
+        );
+
+        const row = cardBody.querySelector<HTMLDivElement>('.hide-scrollbar');
+        expect(row?.scrollLeft).toBe(167);
+        vi.restoreAllMocks();
     });
 });

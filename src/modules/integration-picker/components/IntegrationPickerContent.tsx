@@ -76,7 +76,7 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
     if (isLoading) {
         return (
             <LoadingView
-                title="Loading integration data"
+                title="Loading connector data"
                 description="Please wait, this may take a moment."
             />
         );

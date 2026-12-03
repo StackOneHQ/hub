@@ -109,6 +109,19 @@ export const IntegrationListHeader: React.FC<{
         [integrations],
     );
 
+    const pillRowRef = useRef<HTMLDivElement>(null);
+
+    // Back remounts the header with the filter kept, and the pill row starts scrolled to the left,
+    // so a pill picked further along would otherwise come back out of view.
+    useIsomorphicLayoutEffect(() => {
+        const row = pillRowRef.current;
+        const index = selectedCategory ? availableCategories.indexOf(selectedCategory) : -1;
+        const pill = row?.firstElementChild?.children[index];
+        if (!row || !pill) return;
+        const hiddenBy = pill.getBoundingClientRect().right - row.getBoundingClientRect().right;
+        if (hiddenBy > 0) row.scrollLeft += hiddenBy + 7;
+    }, []);
+
     return (
         <>
             <Flex direction={FlexDirection.Horizontal} align={FlexAlign.Center}>
@@ -137,6 +150,7 @@ export const IntegrationListHeader: React.FC<{
                                 msOverflowStyle: 'none',
                             }}
                             className="hide-scrollbar"
+                            ref={pillRowRef}
                         >
                             {/* 7px is malachite's small Padded, the inset the rows below use. */}
                             <div

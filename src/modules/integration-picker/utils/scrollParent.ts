@@ -5,11 +5,9 @@ export interface ScrollableNode {
 
 const scrolls = (overflowY: string) => overflowY === 'auto' || overflowY === 'scroll';
 
-// The list does not own its scroll container: the card body around it scrolls, and that
-// element comes from malachite, so it is found from the list rather than passed in. The first
-// ancestor that does not let content overflow decides: the card body when it scrolls, or the
-// card, which clips, when the hub has no height and the body does not scroll. Either way the
-// walk ends inside the hub and never reaches the host page.
+// Malachite's card body scrolls the list and is not exposed, so it is found from the list. The
+// first ancestor that does not let content overflow ends the walk (the card body, or the card
+// itself when the hub has no height), so the host page's scroll is never touched.
 export const findScrollParent = <T extends ScrollableNode>(
     node: T | null,
     overflowYOf: (element: T) => string,
