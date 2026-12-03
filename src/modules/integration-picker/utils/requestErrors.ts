@@ -1,6 +1,6 @@
 import { HubRequestError } from '../../../shared/httpClient';
 
-export const LOAD_ERROR_TITLE = "Couldn't load integrations";
+export const LOAD_ERROR_TITLE = "Couldn't load connectors";
 export const LOAD_ERROR_FALLBACK = 'Check your connection and try again.';
 export const SERVER_ERROR_FALLBACK = 'Something went wrong on our side. Please try again.';
 export const CONNECT_ERROR_FALLBACK = 'An unexpected error occurred';
