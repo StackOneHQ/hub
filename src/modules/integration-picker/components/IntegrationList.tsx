@@ -193,7 +193,7 @@ export const IntegrationList: React.FC<{
         );
     }, [integrations, selectedCategory, search]);
 
-    // Mount only: a later filter or search change starts the list from the top as before. Zero is
+    // Mount only, so a filter or search change afterwards does not apply it again. Zero is
     // restored too, since the card body that scrolls is the one the connector form just scrolled.
     useIsomorphicLayoutEffect(() => {
         if (initialScrollTop === undefined) return;

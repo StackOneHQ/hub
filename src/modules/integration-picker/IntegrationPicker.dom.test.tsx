@@ -23,15 +23,21 @@ const integrations = [
     integration('Figma', 'design'),
 ];
 
+// What the next render's hub data holds, so a test can stand in for a refresh.
+const hub = vi.hoisted(() => ({ integrations: [] as Integration[] }));
+
 // Only the list and the Back buttons are under test, so the data and connection hook is stubbed
 // with the state the picker reads from it.
 vi.mock('./hooks/useIntegrationPicker', () => ({
     useIntegrationPicker: () => {
         const [selectedIntegration, setSelectedIntegration] = useState<Integration | null>(null);
         return {
-            hubData: { integrations },
+            hubData: { integrations: hub.integrations },
             accountData: null,
-            connectorData: null,
+            // The connector header replaces the list header, so the search input unmounts.
+            connectorData: selectedIntegration
+                ? { config: { key: selectedIntegration.provider, name: selectedIntegration.name } }
+                : null,
             selectedIntegration,
             profiles: [],
             fields: [],
@@ -59,14 +65,18 @@ vi.mock('./hooks/useIntegrationPicker', () => ({
 let container: HTMLDivElement;
 let root: Root;
 
+const render = () =>
+    act(() =>
+        root.render(<IntegrationPicker token="t" baseUrl="http://hub.test" height="600px" />),
+    );
+
 beforeEach(() => {
+    hub.integrations = integrations;
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
-    act(() =>
-        root.render(<IntegrationPicker token="t" baseUrl="http://hub.test" height="600px" />),
-    );
+    render();
 });
 
 afterEach(() => {
@@ -105,6 +115,7 @@ describe('IntegrationPicker Back', () => {
 
         act(() => row('Workday')?.click());
         expect(row('Workday')).toBeUndefined();
+        expect(searchInput()).toBeNull();
 
         act(() => button('Back').click());
 
@@ -114,5 +125,19 @@ describe('IntegrationPicker Back', () => {
         typeSearch('');
         expect(row('BambooHR')).toBeDefined();
         expect(row('Figma')).toBeUndefined();
+    });
+
+    it('drops a kept category whose connectors went away, and keeps it dropped when they return', () => {
+        act(() => button('HRIS').click());
+        expect(row('Figma')).toBeUndefined();
+
+        hub.integrations = integrations.filter((item) => item.type !== 'hris');
+        render();
+        expect(row('Figma')).toBeDefined();
+
+        hub.integrations = integrations;
+        render();
+        expect(row('Figma')).toBeDefined();
+        expect(row('Workday')).toBeDefined();
     });
 });

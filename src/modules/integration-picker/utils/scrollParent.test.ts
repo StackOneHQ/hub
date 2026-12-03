@@ -33,11 +33,12 @@ describe('findScrollParent', () => {
         expect(findScrollParent(list, overflowYOf)?.name).toBe('cardBody');
     });
 
-    it('skips an ancestor that clips instead of scrolling', () => {
-        const cardBody = node('cardBody', 'scroll', null);
-        const list = node('list', 'visible', node('clipped', 'hidden', cardBody));
+    it('stops at the card when it clips, so a hub with no height leaves the host page alone', () => {
+        const hostPage = node('hostPage', 'auto', null);
+        const card = node('card', 'hidden', hostPage);
+        const list = node('list', 'visible', node('cardBody', 'visible', card));
 
-        expect(findScrollParent(list, overflowYOf)?.name).toBe('cardBody');
+        expect(findScrollParent(list, overflowYOf)).toBeNull();
     });
 
     it('never returns the node itself', () => {
