@@ -171,7 +171,7 @@ export const IntegrationList: React.FC<{
     selectedCategory: string | null;
     search: string;
     initialScrollTop?: number;
-    onScrollTopChange?: (scrollTop: number) => void;
+    onScrollTopChange?: (scrollTop: number | undefined) => void;
 }> = ({
     integrations,
     onSelect,
@@ -199,12 +199,14 @@ export const IntegrationList: React.FC<{
         if (initialScrollTop === undefined) return;
         const scrollParent = findScrollParent(listRef.current, domOverflowY);
         if (scrollParent) scrollParent.scrollTop = initialScrollTop;
+        // Spent once used, so a later remount (a reload, a retry) does not jump back to it.
+        onScrollTopChange?.(undefined);
     }, []);
 
     const handleSelect = useCallback(
         (integration: Integration) => {
             const scrollParent = findScrollParent(listRef.current, domOverflowY);
-            onScrollTopChange?.(scrollParent?.scrollTop ?? 0);
+            onScrollTopChange?.(scrollParent?.scrollTop);
             onSelect(integration);
         },
         [onScrollTopChange, onSelect],

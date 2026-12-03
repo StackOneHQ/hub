@@ -1,5 +1,5 @@
 import { Alert, Card } from '@stackone/malachite';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getListedCategory } from './components/IntegrationList';
 import { IntegrationPickerContent } from './components/IntegrationPickerContent';
 import { IntegrationPickerTitle } from './components/IntegrationPickerTitle';
@@ -38,7 +38,7 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
 }) => {
     const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
     const [search, setSearch] = useState<string>('');
-    const [listScrollTop, setListScrollTop] = useState(0);
+    const [listScrollTop, setListScrollTop] = useState<number>();
 
     const {
         // Data
@@ -93,14 +93,20 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
         return activeIntegrations.length === 1;
     }, [hubData]);
 
-    // Only the close in the header: nothing loaded yet, or nothing could be, and no connector
-    // header to stand in. A load that follows a change of account still has the old connector
-    // cached, so loading is decided first.
     const listedCategory = useMemo(
         () => getListedCategory(selectedCategory, hubData?.integrations ?? []),
         [selectedCategory, hubData],
     );
 
+    // A kept category whose last connector went away is cleared, not only hidden, or a later
+    // refresh that brings it back would switch the filter on again.
+    useEffect(() => {
+        if (hubData && selectedCategory !== listedCategory) setSelectedCategory(null);
+    }, [hubData, selectedCategory, listedCategory]);
+
+    // Only the close in the header: nothing loaded yet, or nothing could be, and no connector
+    // header to stand in. A load that follows a change of account still has the old connector
+    // cached, so loading is decided first.
     const connectorHeader = !isLoading && connectorData?.config != null;
     const loneClose = Boolean(closable) && !connectorHeader && (isLoading || hasError);
 

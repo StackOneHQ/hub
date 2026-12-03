@@ -8,7 +8,7 @@ interface IntegrationListViewProps {
     selectedCategory: string | null;
     search: string;
     initialScrollTop?: number;
-    onScrollTopChange?: (scrollTop: number) => void;
+    onScrollTopChange?: (scrollTop: number | undefined) => void;
 }
 
 export const IntegrationListView: React.FC<IntegrationListViewProps> = ({

@@ -34,8 +34,8 @@ interface IntegrationPickerContentProps {
     notices?: AuthenticationNotice[];
     selectedCategory: string | null;
     search: string;
-    listScrollTop: number;
-    onListScrollTopChange: (scrollTop: number) => void;
+    listScrollTop: number | undefined;
+    onListScrollTopChange: (scrollTop: number | undefined) => void;
 
     // Errors
     loadError: unknown;
