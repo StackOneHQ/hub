@@ -98,8 +98,7 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
     const connectorHeader = !isLoading && connectorData?.config != null;
     const loneClose = Boolean(closable) && !connectorHeader && (isLoading || hasError);
 
-    // The category filter, search and scroll offset are kept so Back returns to the same
-    // place in the list.
+    // Leaves the category filter, search and scroll offset alone, so Back returns to the same place.
     const onBack = () => {
         setSelectedIntegration(null);
         resetConnectionState();

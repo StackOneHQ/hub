@@ -126,8 +126,7 @@ export const IntegrationListHeader: React.FC<{
                             }}
                             className="hide-scrollbar"
                         >
-                            {/* The 7px inline padding keeps the row's edges where malachite's
-                                small Padded put them when it wrapped each pill. */}
+                            {/* 7px is malachite's small Padded, the inset the rows below use. */}
                             <div
                                 style={{
                                     display: 'flex',
