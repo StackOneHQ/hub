@@ -1,5 +1,34 @@
 # Changelog
 
+## [1.15.2](https://github.com/StackOneHQ/hub/compare/hub-v1.15.1...hub-v1.15.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* **deps:** bump zod to 4.6.7 in the vite and nextjs sandboxes ([#264](https://github.com/StackOneHQ/hub/issues/264)) ([569629a](https://github.com/StackOneHQ/hub/commit/569629abb42157b0820d78b72138157a92c33a00))
+* **ENG-4836:** keep the Hub connector list where it was on Back ([#265](https://github.com/StackOneHQ/hub/issues/265)) ([e00a315](https://github.com/StackOneHQ/hub/commit/e00a31590a7af0de6e62d2c9affc4e90ffb85aa7))
+
+## [1.15.1](https://github.com/StackOneHQ/hub/compare/hub-v1.15.0...hub-v1.15.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **ENG-4462:** send cleared optional fields to the OAuth popup ([#258](https://github.com/StackOneHQ/hub/issues/258)) ([3d344ff](https://github.com/StackOneHQ/hub/commit/3d344ff3641bc079689366950f97f59a99f04ace))
+
+## [1.15.0](https://github.com/StackOneHQ/hub/compare/hub-v1.14.2...hub-v1.15.0) (2026-11-25)
+
+
+### Features
+
+* **ENG-4358:** hub: option to hide the Connection guide link ([#253](https://github.com/StackOneHQ/hub/issues/253)) ([e20848a](https://github.com/StackOneHQ/hub/commit/e20848a2a1c4d692fb5a52440de369f4f5c0a948))
+
+## [1.14.2](https://github.com/StackOneHQ/hub/compare/hub-v1.14.1...hub-v1.14.2) (2026-11-20)
+
+
+### Bug Fixes
+
+* **ENG-902:** send a cleared optional field as null on account edit ([#250](https://github.com/StackOneHQ/hub/issues/250)) ([ed8667d](https://github.com/StackOneHQ/hub/commit/ed8667d4ca52412d6b4da652ecf40fd9a4f5ef7f))
+
 ## [1.14.1](https://github.com/StackOneHQ/hub/compare/hub-v1.14.0...hub-v1.14.1) (2026-11-05)
 
 
