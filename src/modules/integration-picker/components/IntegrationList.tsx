@@ -14,15 +14,20 @@ import {
     TruncatedTooltip,
     Typography,
 } from '@stackone/malachite';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { formatConnectorCategoryLabel, getConnectorCategoryKey } from '../../../shared/categories';
 import { Integration } from '../types';
+import { domOverflowY, findScrollParent } from '../utils/scrollParent';
 import { HeaderCloseButton } from './headerCloseButton';
 
 // The list renders only these, so the filter chips must be built from the same set:
 // a category carried only by inactive connectors would otherwise offer an empty filter.
 const isSelectable = (integration: Integration): boolean =>
     Boolean(integration.active && integration.name);
+
+// Restoring the scroll offset before paint keeps the list from flashing at the top on Back;
+// the server has no layout to run it against.
+const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 interface IntegrationRowProps {
     integration: Integration;
@@ -67,9 +72,10 @@ export const IntegrationListHeader: React.FC<{
     integrations: Integration[];
     selectedCategory: string | null;
     onCategoryChange: (category: string | null) => void;
+    search: string;
     onSearchChange: (search: string) => void;
     onClose?: () => void;
-}> = ({ integrations, selectedCategory, onCategoryChange, onSearchChange, onClose }) => {
+}> = ({ integrations, selectedCategory, onCategoryChange, search, onSearchChange, onClose }) => {
     const handleCategoryClick = useCallback(
         (category: string) => {
             if (selectedCategory === category) {
@@ -97,9 +103,10 @@ export const IntegrationListHeader: React.FC<{
                 <Flex grow direction={FlexDirection.Vertical} align={FlexAlign.Stretch}>
                     <Input
                         name="search"
-                        placeholder="Search Integrations"
+                        placeholder="Search connectors"
                         variant="ghost"
                         size="large"
+                        value={search}
                         onChange={onSearchChange}
                     />
                 </Flex>
@@ -119,21 +126,24 @@ export const IntegrationListHeader: React.FC<{
                             }}
                             className="hide-scrollbar"
                         >
-                            <div style={{ display: 'flex', minWidth: 'max-content' }}>
+                            {/* The 7px inline padding keeps the row's edges where malachite's
+                                small Padded put them when it wrapped each pill. */}
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    gap: '4px',
+                                    padding: '0 7px',
+                                    minWidth: 'max-content',
+                                }}
+                            >
                                 {availableCategories.map((category) => (
-                                    <Padded
+                                    <PillButton
                                         key={category}
-                                        vertical="none"
-                                        horizontal="small"
-                                        fullHeight={false}
-                                    >
-                                        <PillButton
-                                            size="xsmall"
-                                            label={formatConnectorCategoryLabel(category)}
-                                            selected={selectedCategory === category}
-                                            onClick={() => handleCategoryClick(category)}
-                                        />
-                                    </Padded>
+                                        size="xsmall"
+                                        label={formatConnectorCategoryLabel(category)}
+                                        selected={selectedCategory === category}
+                                        onClick={() => handleCategoryClick(category)}
+                                    />
                                 ))}
                             </div>
                         </div>
@@ -149,7 +159,18 @@ export const IntegrationList: React.FC<{
     onSelect: (integration: Integration) => void;
     selectedCategory: string | null;
     search: string;
-}> = ({ integrations, onSelect, selectedCategory, search }) => {
+    initialScrollTop?: number;
+    onScrollTopChange?: (scrollTop: number) => void;
+}> = ({
+    integrations,
+    onSelect,
+    selectedCategory,
+    search,
+    initialScrollTop,
+    onScrollTopChange,
+}) => {
+    const listRef = useRef<HTMLDivElement>(null);
+
     const availableIntegrations = useMemo(() => {
         return integrations.filter(
             (integration) =>
@@ -161,23 +182,41 @@ export const IntegrationList: React.FC<{
         );
     }, [integrations, selectedCategory, search]);
 
+    // Mount only: a later filter or search change starts the list from the top as before.
+    useIsomorphicLayoutEffect(() => {
+        if (!initialScrollTop) return;
+        const scrollParent = findScrollParent(listRef.current, domOverflowY);
+        if (scrollParent) scrollParent.scrollTop = initialScrollTop;
+    }, []);
+
+    const handleSelect = useCallback(
+        (integration: Integration) => {
+            const scrollParent = findScrollParent(listRef.current, domOverflowY);
+            onScrollTopChange?.(scrollParent?.scrollTop ?? 0);
+            onSelect(integration);
+        },
+        [onScrollTopChange, onSelect],
+    );
+
     return (
         <>
             {availableIntegrations.length > 0 ? (
-                <Padded vertical="small" horizontal="small" fullHeight={false}>
-                    <Spacer direction="vertical" size={10} align="start">
-                        <ButtonList
-                            buttons={availableIntegrations.map((integration) => ({
-                                key: `${integration.provider}@${integration.version}`,
-                                children: <IntegrationRow integration={integration} />,
-                                onClick: () => onSelect(integration),
-                            }))}
-                        />
-                    </Spacer>
-                </Padded>
+                <div ref={listRef}>
+                    <Padded vertical="small" horizontal="small" fullHeight={false}>
+                        <Spacer direction="vertical" size={10} align="start">
+                            <ButtonList
+                                buttons={availableIntegrations.map((integration) => ({
+                                    key: `${integration.provider}@${integration.version}`,
+                                    children: <IntegrationRow integration={integration} />,
+                                    onClick: () => handleSelect(integration),
+                                }))}
+                            />
+                        </Spacer>
+                    </Padded>
+                </div>
             ) : (
                 <Flex justify={FlexJustify.Center} align={FlexAlign.Center} fullHeight={true}>
-                    <Typography.SecondaryText>No integrations found</Typography.SecondaryText>
+                    <Typography.SecondaryText>No connectors found</Typography.SecondaryText>
                 </Flex>
             )}
         </>

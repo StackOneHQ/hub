@@ -34,6 +34,8 @@ interface IntegrationPickerContentProps {
     notices?: AuthenticationNotice[];
     selectedCategory: string | null;
     search: string;
+    listScrollTop: number;
+    onListScrollTopChange: (scrollTop: number) => void;
 
     // Errors
     loadError: unknown;
@@ -59,6 +61,8 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
     notices,
     selectedCategory,
     search,
+    listScrollTop,
+    onListScrollTopChange,
     loadError,
     onRetryLoad,
     onSelect,
@@ -108,7 +112,7 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
     // Integration selection flow
     if (!selectedIntegration) {
         if (!hubData?.integrations.length) {
-            return <ErrorView message="No configured integrations available." />;
+            return <ErrorView message="No configured connectors available." />;
         }
         return (
             <IntegrationListView
@@ -116,6 +120,8 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
                 onSelect={onSelect}
                 selectedCategory={selectedCategory}
                 search={search}
+                initialScrollTop={listScrollTop}
+                onScrollTopChange={onListScrollTopChange}
             />
         );
     }

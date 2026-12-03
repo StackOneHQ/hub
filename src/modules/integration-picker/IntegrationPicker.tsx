@@ -37,6 +37,7 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
 }) => {
     const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
     const [search, setSearch] = useState<string>('');
+    const [listScrollTop, setListScrollTop] = useState(0);
 
     const {
         // Data
@@ -97,11 +98,11 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
     const connectorHeader = !isLoading && connectorData?.config != null;
     const loneClose = Boolean(closable) && !connectorHeader && (isLoading || hasError);
 
+    // The category filter, search and scroll offset are kept so Back returns to the same
+    // place in the list.
     const onBack = () => {
         setSelectedIntegration(null);
         resetConnectionState();
-        setSelectedCategory(null);
-        setSearch('');
     };
 
     return (
@@ -142,6 +143,7 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
                         hubData={hubData}
                         selectedCategory={selectedCategory}
                         onCategoryChange={setSelectedCategory}
+                        search={search}
                         onSearchChange={setSearch}
                         hideBackButton={
                             connectionState.loading ||
@@ -185,6 +187,8 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
                 onCancelOAuth={handleCancelOAuth}
                 selectedCategory={selectedCategory}
                 search={search}
+                listScrollTop={listScrollTop}
+                onListScrollTopChange={setListScrollTop}
                 editingSecrets={editingSecrets}
                 setEditingSecrets={setEditingSecrets}
             />

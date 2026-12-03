@@ -39,6 +39,7 @@ describe('IntegrationPickerTitle connection guide link', () => {
                 hubData={null}
                 selectedCategory={null}
                 onCategoryChange={noop}
+                search=""
                 onSearchChange={noop}
                 showConnectionGuideLink={showConnectionGuideLink}
             />,
