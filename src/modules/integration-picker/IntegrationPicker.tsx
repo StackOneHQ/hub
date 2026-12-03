@@ -1,5 +1,6 @@
 import { Alert, Card } from '@stackone/malachite';
 import { useCallback, useMemo, useState } from 'react';
+import { getListedCategory } from './components/IntegrationList';
 import { IntegrationPickerContent } from './components/IntegrationPickerContent';
 import { IntegrationPickerTitle } from './components/IntegrationPickerTitle';
 import CardFooter from './components/cardFooter';
@@ -95,6 +96,11 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
     // Only the close in the header: nothing loaded yet, or nothing could be, and no connector
     // header to stand in. A load that follows a change of account still has the old connector
     // cached, so loading is decided first.
+    const listedCategory = useMemo(
+        () => getListedCategory(selectedCategory, hubData?.integrations ?? []),
+        [selectedCategory, hubData],
+    );
+
     const connectorHeader = !isLoading && connectorData?.config != null;
     const loneClose = Boolean(closable) && !connectorHeader && (isLoading || hasError);
 
@@ -140,7 +146,7 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
                         isLoading={isLoading}
                         hasError={hasError}
                         hubData={hubData}
-                        selectedCategory={selectedCategory}
+                        selectedCategory={listedCategory}
                         onCategoryChange={setSelectedCategory}
                         search={search}
                         onSearchChange={setSearch}
@@ -184,7 +190,7 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
                 onChange={setFormData}
                 onValidationChange={handleValidationChange}
                 onCancelOAuth={handleCancelOAuth}
-                selectedCategory={selectedCategory}
+                selectedCategory={listedCategory}
                 search={search}
                 listScrollTop={listScrollTop}
                 onListScrollTopChange={setListScrollTop}

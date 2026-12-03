@@ -25,6 +25,23 @@ import { HeaderCloseButton } from './headerCloseButton';
 const isSelectable = (integration: Integration): boolean =>
     Boolean(integration.active && integration.name);
 
+export const getSelectableCategories = (integrations: Integration[]): string[] =>
+    Array.from(
+        new Set(
+            integrations
+                .filter(isSelectable)
+                .map((integration) => getConnectorCategoryKey(integration.type)),
+        ),
+    );
+
+// The filter outlives a visit to a connector, and a data refresh meanwhile can remove the last
+// connector of that category; the list then falls back to all rather than showing nothing.
+export const getListedCategory = (
+    category: string | null,
+    integrations: Integration[],
+): string | null =>
+    category && getSelectableCategories(integrations).includes(category) ? category : null;
+
 // Restoring the scroll offset before paint keeps the list from flashing at the top on Back;
 // the server has no layout to run it against.
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
@@ -87,15 +104,10 @@ export const IntegrationListHeader: React.FC<{
         [selectedCategory, onCategoryChange],
     );
 
-    const availableCategories = useMemo(() => {
-        return Array.from(
-            new Set(
-                integrations
-                    .filter(isSelectable)
-                    .map((integration) => getConnectorCategoryKey(integration.type)),
-            ),
-        );
-    }, [integrations]);
+    const availableCategories = useMemo(
+        () => getSelectableCategories(integrations),
+        [integrations],
+    );
 
     return (
         <>
@@ -181,9 +193,10 @@ export const IntegrationList: React.FC<{
         );
     }, [integrations, selectedCategory, search]);
 
-    // Mount only: a later filter or search change starts the list from the top as before.
+    // Mount only: a later filter or search change starts the list from the top as before. Zero is
+    // restored too, since the card body that scrolls is the one the connector form just scrolled.
     useIsomorphicLayoutEffect(() => {
-        if (!initialScrollTop) return;
+        if (initialScrollTop === undefined) return;
         const scrollParent = findScrollParent(listRef.current, domOverflowY);
         if (scrollParent) scrollParent.scrollTop = initialScrollTop;
     }, []);

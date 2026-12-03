@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import type { Integration } from '../types';
-import { IntegrationList, IntegrationListHeader } from './IntegrationList';
+import { IntegrationList, IntegrationListHeader, getListedCategory } from './IntegrationList';
 
 const integration = (name: string, type: string): Integration => ({
     active: true,
@@ -58,5 +58,24 @@ describe('IntegrationList', () => {
         );
 
         expect(html).toContain('No connectors found');
+    });
+});
+
+describe('getListedCategory', () => {
+    it('keeps a category that still has a connector', () => {
+        expect(getListedCategory('hris', integrations)).toBe('hris');
+    });
+
+    it('drops a category whose last connector went away', () => {
+        const withoutWorkday = [
+            integration('Figma', 'design'),
+            { ...integration('Workday', 'hris'), active: false },
+        ];
+
+        expect(getListedCategory('hris', withoutWorkday)).toBeNull();
+    });
+
+    it('keeps no filter as no filter', () => {
+        expect(getListedCategory(null, integrations)).toBeNull();
     });
 });
