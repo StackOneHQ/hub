@@ -50,6 +50,7 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
         fields,
         notices,
         guide,
+        linkedAtSignIn,
 
         // State
         connectionState,
@@ -131,7 +132,7 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
                             !isLoading && !connectionState.loading && !connectionState.success
                         }
                         onBack={accountData || hasOnlyOneIntegration ? undefined : onBack}
-                        onNext={handleConnect}
+                        onNext={linkedAtSignIn ? undefined : handleConnect}
                         isFormValid={isFormValid}
                         showFooterLinks={showFooterLinks}
                     />
@@ -188,6 +189,7 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
                 hubData={hubData ?? null}
                 fields={fields}
                 notices={notices}
+                linkedAtSignIn={linkedAtSignIn}
                 loadError={loadError}
                 onRetryLoad={retryLoad}
                 onSelect={setSelectedIntegration}
