@@ -32,6 +32,7 @@ interface IntegrationPickerContentProps {
     hubData: HubData | null;
     fields: ConnectorConfigField[];
     notices?: AuthenticationNotice[];
+    linkedAtSignIn?: boolean;
     selectedCategory: string | null;
     search: string;
     listScrollTop: number | undefined;
@@ -59,6 +60,7 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
     hubData,
     fields,
     notices,
+    linkedAtSignIn,
     selectedCategory,
     search,
     listScrollTop,
@@ -133,6 +135,7 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
                 key={selectedIntegration?.integration_id}
                 fields={fields}
                 notices={notices}
+                linkedAtSignIn={linkedAtSignIn}
                 error={connectionState.error}
                 onChange={onChange}
                 onValidationChange={onValidationChange}
