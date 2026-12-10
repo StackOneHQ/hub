@@ -297,6 +297,7 @@ export const useIntegrationPicker = ({
                 guide: {
                     supportLink: connectorData.config.support?.link,
                     description: connectorData.config.support?.description ?? '',
+                    requirements: connectorData.config.support?.requirements,
                 },
             };
         }
@@ -362,10 +363,21 @@ export const useIntegrationPicker = ({
             })
             .filter((value) => value != null);
 
+        const defaultGuide = authConfig?.default?.guide;
+        const envGuide = authConfigForEnvironment?.guide;
+        const guide =
+            envGuide || defaultGuide
+                ? {
+                      supportLink: envGuide?.supportLink ?? defaultGuide?.supportLink,
+                      description: envGuide?.description ?? defaultGuide?.description ?? '',
+                      requirements: envGuide?.requirements ?? defaultGuide?.requirements,
+                  }
+                : undefined;
+
         return {
             fields: fieldsWithPrefilledValues,
             notices: [],
-            guide: authConfigForEnvironment?.guide,
+            guide,
         };
     }, [connectorData, selectedIntegration, prefillAccount, hubData, linkedAtSignIn]);
 

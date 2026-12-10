@@ -5,6 +5,7 @@ import {
     ConnectorConfigField,
     HubData,
     Integration,
+    SupportRequirements,
 } from '../types';
 import { describeLoadError } from '../utils/requestErrors';
 import { ErrorView } from './views/ErrorView';
@@ -32,6 +33,7 @@ interface IntegrationPickerContentProps {
     hubData: HubData | null;
     fields: ConnectorConfigField[];
     notices?: AuthenticationNotice[];
+    requirements?: SupportRequirements | null;
     linkedAtSignIn?: boolean;
     selectedCategory: string | null;
     search: string;
@@ -60,6 +62,7 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
     hubData,
     fields,
     notices,
+    requirements,
     linkedAtSignIn,
     selectedCategory,
     search,
@@ -135,6 +138,7 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
                 key={selectedIntegration?.integration_id}
                 fields={fields}
                 notices={notices}
+                requirements={requirements}
                 linkedAtSignIn={linkedAtSignIn}
                 error={connectionState.error}
                 onChange={onChange}
