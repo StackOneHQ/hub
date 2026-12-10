@@ -135,6 +135,11 @@ export interface FalconConnectorConfig {
     grantType?: 'authorization_code' | 'client_credentials';
     configFields?: Array<ConnectorConfigField>;
     configNotices?: Array<AuthenticationNotice>;
+    /**
+     * True only for a method whose accounts are linked at SSO sign-in. There is nothing to
+     * connect: the API refuses a manual link, and explains itself in `configNotices`.
+     */
+    linkedAtSignIn?: boolean;
     assets?: {
         icon: string;
     };
@@ -165,6 +170,10 @@ export function isLegacyConnectorConfig(config: ConnectorConfig): config is Lega
 
 export function isFalconConnectorConfig(config: ConnectorConfig): config is FalconConnectorConfig {
     return ('configFields' in config || 'configNotices' in config) && !('authentication' in config);
+}
+
+export function isLinkedAtSignIn(config: ConnectorConfig | null | undefined): boolean {
+    return config != null && 'linkedAtSignIn' in config && config.linkedAtSignIn === true;
 }
 
 export interface AccountData {

@@ -7,6 +7,7 @@ import {
     HubConnectorProfiles,
     HubData,
 } from './types';
+import type { BuiltCredentialsPayload } from './utils/credentialsPayload';
 
 export const getHubData = async (token: string, baseUrl: string, provider?: string) => {
     const headers: Record<string, string> = {
@@ -88,7 +89,7 @@ export const updateAccount = async ({
     baseUrl: string;
     token: string;
     accountId: string;
-    credentials: Record<string, unknown>;
+    credentials: BuiltCredentialsPayload;
     integrationId: string;
 }) => {
     return await patchRequest<ConnectorConfig>({

@@ -15,6 +15,7 @@ interface IntegrationPickerTitleProps {
     hubData: HubData | null | undefined;
     selectedCategory: string | null;
     onCategoryChange: (category: string | null) => void;
+    search: string;
     onSearchChange: (search: string) => void;
     hideBackButton?: boolean;
     showConnectionGuideLink?: boolean;
@@ -31,6 +32,7 @@ export const IntegrationPickerTitle: React.FC<IntegrationPickerTitleProps> = ({
     hubData,
     selectedCategory,
     onCategoryChange,
+    search,
     onSearchChange,
     hideBackButton,
     showConnectionGuideLink,
@@ -72,6 +74,7 @@ export const IntegrationPickerTitle: React.FC<IntegrationPickerTitleProps> = ({
             integrations={hubData.integrations}
             selectedCategory={selectedCategory}
             onCategoryChange={onCategoryChange}
+            search={search}
             onSearchChange={onSearchChange}
             onClose={onClose}
         />

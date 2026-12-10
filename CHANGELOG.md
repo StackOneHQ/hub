@@ -1,5 +1,32 @@
 # Changelog
 
+## [1.16.0](https://github.com/StackOneHQ/hub/compare/hub-v1.15.2...hub-v1.16.0) (2026-12-07)
+
+
+### Features
+
+* **ENG-4695:** show a notice and no Connect button on a sign-in-only auth method ([#269](https://github.com/StackOneHQ/hub/issues/269)) ([63e1bbf](https://github.com/StackOneHQ/hub/commit/63e1bbf3bc02255c23d72b5ae542e272ba8347f6))
+
+
+### Bug Fixes
+
+* **deps:** bump vue to 3.5.46 in the vue sandbox ([#267](https://github.com/StackOneHQ/hub/issues/267)) ([6665bc2](https://github.com/StackOneHQ/hub/commit/6665bc2411b50c6f7d89d52057bb7dedf1e95dae))
+
+## [1.15.2](https://github.com/StackOneHQ/hub/compare/hub-v1.15.1...hub-v1.15.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* **deps:** bump zod to 4.6.7 in the vite and nextjs sandboxes ([#264](https://github.com/StackOneHQ/hub/issues/264)) ([569629a](https://github.com/StackOneHQ/hub/commit/569629abb42157b0820d78b72138157a92c33a00))
+* **ENG-4836:** keep the Hub connector list where it was on Back ([#265](https://github.com/StackOneHQ/hub/issues/265)) ([e00a315](https://github.com/StackOneHQ/hub/commit/e00a31590a7af0de6e62d2c9affc4e90ffb85aa7))
+
+## [1.15.1](https://github.com/StackOneHQ/hub/compare/hub-v1.15.0...hub-v1.15.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **ENG-4462:** send cleared optional fields to the OAuth popup ([#258](https://github.com/StackOneHQ/hub/issues/258)) ([3d344ff](https://github.com/StackOneHQ/hub/commit/3d344ff3641bc079689366950f97f59a99f04ace))
+
 ## [1.15.0](https://github.com/StackOneHQ/hub/compare/hub-v1.14.2...hub-v1.15.0) (2026-11-25)
 
 
