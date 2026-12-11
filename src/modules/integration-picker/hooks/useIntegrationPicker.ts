@@ -17,6 +17,7 @@ import {
     Integration,
     isFalconConnectorConfig,
     isLegacyConnectorConfig,
+    isLinkedAtSignIn,
 } from '../types';
 import { buildCredentialsPayload, withoutClearedFields } from '../utils/credentialsPayload';
 import { buildOAuthPopupUrl } from '../utils/oauthPopupUrl';
@@ -233,6 +234,8 @@ export const useIntegrationPicker = ({
         [profiles, selectedIntegration],
     );
 
+    const linkedAtSignIn = isLinkedAtSignIn(connectorData?.config);
+
     const { fields, guide, notices } = useMemo(() => {
         if (!connectorData || !selectedIntegration) {
             const fields: ConnectorConfigField[] = [];
@@ -289,7 +292,7 @@ export const useIntegrationPicker = ({
                 .filter((value) => value != null);
 
             return {
-                fields: fieldsWithPrefilledValues,
+                fields: linkedAtSignIn ? [] : fieldsWithPrefilledValues,
                 notices: connectorData.config.configNotices ?? [],
                 guide: {
                     supportLink: connectorData.config.support?.link,
@@ -364,7 +367,7 @@ export const useIntegrationPicker = ({
             notices: [],
             guide: authConfigForEnvironment?.guide,
         };
-    }, [connectorData, selectedIntegration, prefillAccount, hubData]);
+    }, [connectorData, selectedIntegration, prefillAccount, hubData, linkedAtSignIn]);
 
     const authConfig = useMemo(() => {
         if (!connectorData || !selectedIntegration) {
@@ -543,7 +546,7 @@ export const useIntegrationPicker = ({
     );
 
     const handleConnect = useCallback(async () => {
-        if (!selectedIntegration) {
+        if (!selectedIntegration || linkedAtSignIn) {
             return;
         }
 
@@ -722,6 +725,7 @@ export const useIntegrationPicker = ({
         startPolling,
         startPopupWatcher,
         isFormValid,
+        linkedAtSignIn,
     ]);
 
     const handleCancelOAuth = useCallback(() => {
@@ -806,6 +810,7 @@ export const useIntegrationPicker = ({
         fields,
         notices,
         guide,
+        linkedAtSignIn,
 
         // State
         formData,
