@@ -189,6 +189,7 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
                 hubData={hubData ?? null}
                 fields={fields}
                 notices={notices}
+                requirements={guide?.requirements}
                 linkedAtSignIn={linkedAtSignIn}
                 loadError={loadError}
                 onRetryLoad={retryLoad}
