@@ -1,5 +1,6 @@
 import { Alert, Card } from '@stackone/malachite';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { getListedCategory } from './components/IntegrationList';
 import { IntegrationPickerContent } from './components/IntegrationPickerContent';
 import { IntegrationPickerTitle } from './components/IntegrationPickerTitle';
 import CardFooter from './components/cardFooter';
@@ -37,6 +38,7 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
 }) => {
     const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
     const [search, setSearch] = useState<string>('');
+    const [listScrollTop, setListScrollTop] = useState<number>();
 
     const {
         // Data
@@ -48,6 +50,7 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
         fields,
         notices,
         guide,
+        linkedAtSignIn,
 
         // State
         connectionState,
@@ -91,6 +94,16 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
         return activeIntegrations.length === 1;
     }, [hubData]);
 
+    const listedCategory = useMemo(
+        () => getListedCategory(selectedCategory, hubData?.integrations ?? []),
+        [selectedCategory, hubData],
+    );
+
+    // Cleared, not only hidden, or a refresh that brings the category back would reapply it.
+    useEffect(() => {
+        if (hubData && selectedCategory !== listedCategory) setSelectedCategory(null);
+    }, [hubData, selectedCategory, listedCategory]);
+
     // Only the close in the header: nothing loaded yet, or nothing could be, and no connector
     // header to stand in. A load that follows a change of account still has the old connector
     // cached, so loading is decided first.
@@ -100,8 +113,6 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
     const onBack = () => {
         setSelectedIntegration(null);
         resetConnectionState();
-        setSelectedCategory(null);
-        setSearch('');
     };
 
     return (
@@ -121,7 +132,7 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
                             !isLoading && !connectionState.loading && !connectionState.success
                         }
                         onBack={accountData || hasOnlyOneIntegration ? undefined : onBack}
-                        onNext={handleConnect}
+                        onNext={linkedAtSignIn ? undefined : handleConnect}
                         isFormValid={isFormValid}
                         showFooterLinks={showFooterLinks}
                     />
@@ -140,8 +151,9 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
                         isLoading={isLoading}
                         hasError={hasError}
                         hubData={hubData}
-                        selectedCategory={selectedCategory}
+                        selectedCategory={listedCategory}
                         onCategoryChange={setSelectedCategory}
+                        search={search}
                         onSearchChange={setSearch}
                         hideBackButton={
                             connectionState.loading ||
@@ -177,14 +189,17 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
                 hubData={hubData ?? null}
                 fields={fields}
                 notices={notices}
+                linkedAtSignIn={linkedAtSignIn}
                 loadError={loadError}
                 onRetryLoad={retryLoad}
                 onSelect={setSelectedIntegration}
                 onChange={setFormData}
                 onValidationChange={handleValidationChange}
                 onCancelOAuth={handleCancelOAuth}
-                selectedCategory={selectedCategory}
+                selectedCategory={listedCategory}
                 search={search}
+                listScrollTop={listScrollTop}
+                onListScrollTopChange={setListScrollTop}
                 editingSecrets={editingSecrets}
                 setEditingSecrets={setEditingSecrets}
             />

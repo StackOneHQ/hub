@@ -32,8 +32,11 @@ interface IntegrationPickerContentProps {
     hubData: HubData | null;
     fields: ConnectorConfigField[];
     notices?: AuthenticationNotice[];
+    linkedAtSignIn?: boolean;
     selectedCategory: string | null;
     search: string;
+    listScrollTop: number | undefined;
+    onListScrollTopChange: (scrollTop: number | undefined) => void;
 
     // Errors
     loadError: unknown;
@@ -57,8 +60,11 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
     hubData,
     fields,
     notices,
+    linkedAtSignIn,
     selectedCategory,
     search,
+    listScrollTop,
+    onListScrollTopChange,
     loadError,
     onRetryLoad,
     onSelect,
@@ -72,7 +78,7 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
     if (isLoading) {
         return (
             <LoadingView
-                title="Loading integration data"
+                title="Loading connector data"
                 description="Please wait, this may take a moment."
             />
         );
@@ -108,7 +114,7 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
     // Integration selection flow
     if (!selectedIntegration) {
         if (!hubData?.integrations.length) {
-            return <ErrorView message="No configured integrations available." />;
+            return <ErrorView message="No configured connectors available." />;
         }
         return (
             <IntegrationListView
@@ -116,6 +122,8 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
                 onSelect={onSelect}
                 selectedCategory={selectedCategory}
                 search={search}
+                initialScrollTop={listScrollTop}
+                onScrollTopChange={onListScrollTopChange}
             />
         );
     }
@@ -127,6 +135,7 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
                 key={selectedIntegration?.integration_id}
                 fields={fields}
                 notices={notices}
+                linkedAtSignIn={linkedAtSignIn}
                 error={connectionState.error}
                 onChange={onChange}
                 onValidationChange={onValidationChange}

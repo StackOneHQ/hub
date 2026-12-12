@@ -15,7 +15,7 @@ interface CardFooterProps {
     fullWidth?: boolean;
     showActions?: boolean;
     onBack?: () => void;
-    onNext: () => void;
+    onNext?: () => void;
     isFormValid?: boolean;
     showFooterLinks?: boolean;
 }
@@ -50,12 +50,14 @@ const CardFooter: React.FC<CardFooterProps> = ({
             });
         }
 
-        buttons.push({
-            label: 'Connect',
-            type: 'filled' as const,
-            onClick: onNext,
-            disabled: !isFormValid,
-        });
+        if (onNext) {
+            buttons.push({
+                label: 'Connect',
+                type: 'filled' as const,
+                onClick: onNext,
+                disabled: !isFormValid,
+            });
+        }
 
         return buttons;
     }, [selectedIntegration, onBack, onNext, showActions, isFormValid]);

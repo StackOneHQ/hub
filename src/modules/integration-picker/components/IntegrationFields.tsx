@@ -228,6 +228,7 @@ const ErrorBlock = ({ error }: { error?: { message: string; provider_response: s
 interface IntegrationFieldsProps {
     fields: Array<ConnectorConfigField>;
     notices?: Array<AuthenticationNotice>;
+    linkedAtSignIn?: boolean;
     error?: {
         message: string;
         provider_response: string;
@@ -244,7 +245,8 @@ const NoFieldsView: React.FC<{
     integrationName: string;
     error?: { message: string; provider_response: string };
     notices?: AuthenticationNotice[];
-}> = ({ integrationName, error, notices = [] }) => {
+    linkedAtSignIn?: boolean;
+}> = ({ integrationName, error, notices = [], linkedAtSignIn }) => {
     // No fields for a notice to sit above or below, so position is irrelevant here —
     // render every notice together rather than orphaning bottom ones under the card.
     return (
@@ -261,24 +263,26 @@ const NoFieldsView: React.FC<{
             {notices.map((n) => (
                 <Alert key={n.key} type={n.type} message={n.description} hasMargin={false} />
             ))}
-            <Flex
-                direction={FlexDirection.Vertical}
-                gapSize={FlexGapSize.Small}
-                fullHeight
-                justify={FlexJustify.Center}
-                align={FlexAlign.Center}
-            >
-                <Spacer direction="vertical" size={8} fullWidth>
-                    <Typography.Text size="small" fontWeight={'semi-bold'}>
-                        Press "Connect" below to authenticate
-                    </Typography.Text>
-                    <Typography.Text size="small" color="secondary">
-                        An authentication window for {integrationName} will display,
-                        <br />
-                        please complete the necessary steps.
-                    </Typography.Text>
-                </Spacer>
-            </Flex>
+            {!linkedAtSignIn && (
+                <Flex
+                    direction={FlexDirection.Vertical}
+                    gapSize={FlexGapSize.Small}
+                    fullHeight
+                    justify={FlexJustify.Center}
+                    align={FlexAlign.Center}
+                >
+                    <Spacer direction="vertical" size={8} fullWidth>
+                        <Typography.Text size="small" fontWeight={'semi-bold'}>
+                            Press "Connect" below to authenticate
+                        </Typography.Text>
+                        <Typography.Text size="small" color="secondary">
+                            An authentication window for {integrationName} will display,
+                            <br />
+                            please complete the necessary steps.
+                        </Typography.Text>
+                    </Spacer>
+                </Flex>
+            )}
         </Padded>
     );
 };
@@ -286,6 +290,7 @@ const NoFieldsView: React.FC<{
 export const IntegrationForm: React.FC<IntegrationFieldsProps> = ({
     fields,
     notices = [],
+    linkedAtSignIn,
     onChange,
     error,
     onValidationChange,
@@ -294,7 +299,7 @@ export const IntegrationForm: React.FC<IntegrationFieldsProps> = ({
     editingSecrets,
     setEditingSecrets,
 }) => {
-    const displayedFields = fields.filter((f) => f.display !== false);
+    const displayedFields = linkedAtSignIn ? [] : fields.filter((f) => f.display !== false);
     const fieldKeys = displayedFields.map((f) =>
         typeof f.key === 'object' ? JSON.stringify(f.key) : String(f.key),
     );
@@ -347,7 +352,14 @@ export const IntegrationForm: React.FC<IntegrationFieldsProps> = ({
     };
 
     if (displayedFields.length === 0) {
-        return <NoFieldsView integrationName={integrationName} error={error} notices={notices} />;
+        return (
+            <NoFieldsView
+                integrationName={integrationName}
+                error={error}
+                notices={notices}
+                linkedAtSignIn={linkedAtSignIn}
+            />
+        );
     }
 
     return (
