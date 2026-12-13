@@ -252,7 +252,7 @@ const NoFieldsView: React.FC<{
     guideUrl?: string | null;
     linkedAtSignIn?: boolean;
 }> = ({ integrationName, error, notices = [], requirements, guideUrl, linkedAtSignIn }) => {
-    const hasConfigRequirement = trimmedConfigRequirement(requirements) !== '';
+    const hasConfigRequirement = !linkedAtSignIn && trimmedConfigRequirement(requirements) !== '';
 
     // No fields for a notice to sit above or below, so position is irrelevant here —
     // render every notice together rather than orphaning bottom ones under the card.
@@ -269,12 +269,14 @@ const NoFieldsView: React.FC<{
                             <ErrorBlock error={error} />
                         </Alert>
                     )}
-                    <AuthRequirementsCallout
-                        requirements={requirements}
-                        integrationName={integrationName}
-                        hasFields={false}
-                        guideUrl={guideUrl}
-                    />
+                    {!linkedAtSignIn && (
+                        <AuthRequirementsCallout
+                            requirements={requirements}
+                            integrationName={integrationName}
+                            hasFields={false}
+                            guideUrl={guideUrl}
+                        />
+                    )}
                     {notices.map((n) => (
                         <Alert
                             key={n.key}

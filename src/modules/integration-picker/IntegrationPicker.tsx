@@ -190,7 +190,7 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
                 fields={fields}
                 notices={notices}
                 requirements={guide?.requirements}
-                guideUrl={guide?.supportLink}
+                guideUrl={showConnectionGuideLink === false ? undefined : guide?.supportLink}
                 linkedAtSignIn={linkedAtSignIn}
                 loadError={loadError}
                 onRetryLoad={retryLoad}

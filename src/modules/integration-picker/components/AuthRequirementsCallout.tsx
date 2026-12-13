@@ -1,37 +1,12 @@
-import { ArrowUpRightIcon, CheckIcon, CopyIcon, KeyIcon } from '@stackone/malachite';
+import { ArrowUpRightIcon, CheckIcon, CopyIcon, KeyIcon, Popover } from '@stackone/malachite';
 import type React from 'react';
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import type { SupportRequirements } from '../types';
 
-const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
-
-const POPOVER_WIDTH_PX = 324;
-const VIEWPORT_PADDING_PX = 8;
-const POPOVER_GAP_PX = 7;
 const COPY_RESET_MS = 2000;
 
-interface PopoverGeometry {
-    position: 'fixed' | 'absolute';
-    top?: number | string;
-    left?: number;
-    right?: number;
-    width: number | string;
-    placement: 'bottom' | 'top';
-    arrowRight: number;
-}
-
-const DEFAULT_GEOMETRY: PopoverGeometry = {
-    position: 'absolute',
-    top: `calc(100% + ${POPOVER_GAP_PX}px)`,
-    right: 0,
-    width: POPOVER_WIDTH_PX,
-    placement: 'bottom',
-    arrowRight: 15,
-};
-
-const CALLOUT_STYLES = `
+const CHIP_STYLES = `
 .s1-req-wrap {
-    position: relative;
     width: 100%;
     font-family: inherit;
 }
@@ -103,49 +78,19 @@ const CALLOUT_STYLES = `
     border-color: var(--malachite-card-foreground, rgb(10, 10, 10));
     color: var(--malachite-card-background, rgb(255, 255, 255));
 }
-.s1-req-help-btn:focus-visible,
-.s1-req-esc-btn:focus-visible,
-.s1-req-copy-btn:focus-visible,
-.s1-req-guide-link:focus-visible {
+.s1-req-help-btn:focus-visible {
     outline: 2px solid var(--malachite-card-foreground, rgb(10, 10, 10));
     outline-offset: 2px;
 }
-.s1-req-popover {
-    z-index: 1000;
+`;
+
+const POPOVER_STYLES = `
+.s1-req-pop-panel {
+    width: 324px;
     max-width: calc(100vw - 16px);
-    background: var(--malachite-card-background, rgb(255, 255, 255));
-    border: 1px solid var(--malachite-card-border, rgb(232, 232, 232));
-    border-radius: var(--malachite-radius-xl, 12px);
-    box-shadow: var(--malachite-shadow-lg, 0 12px 28px -4px rgba(0, 0, 0, 0.14), 0 4px 10px -2px rgba(0, 0, 0, 0.06));
     text-align: left;
     box-sizing: border-box;
-    overflow: visible;
-}
-.s1-req-popover[data-placement="bottom"]::before {
-    content: "";
-    position: absolute;
-    top: -6px;
-    right: var(--s1-req-arrow-right, 15px);
-    width: 10px;
-    height: 10px;
-    background: var(--malachite-card-background, rgb(255, 255, 255));
-    border-left: 1px solid var(--malachite-card-border, rgb(232, 232, 232));
-    border-top: 1px solid var(--malachite-card-border, rgb(232, 232, 232));
-    transform: rotate(45deg);
-    border-top-left-radius: 2px;
-}
-.s1-req-popover[data-placement="top"]::before {
-    content: "";
-    position: absolute;
-    bottom: -6px;
-    right: var(--s1-req-arrow-right, 15px);
-    width: 10px;
-    height: 10px;
-    background: var(--malachite-card-sunken-background, rgb(250, 250, 250));
-    border-right: 1px solid var(--malachite-card-border, rgb(232, 232, 232));
-    border-bottom: 1px solid var(--malachite-card-border, rgb(232, 232, 232));
-    transform: rotate(45deg);
-    border-bottom-right-radius: 2px;
+    font-family: inherit;
 }
 .s1-req-pop-head {
     display: flex;
@@ -273,8 +218,8 @@ const CALLOUT_STYLES = `
     opacity: 0.9;
 }
 .s1-req-copy-btn[data-copied="true"] {
-    background: var(--malachite-success-foreground, rgb(2, 122, 66));
-    border-color: var(--malachite-success-foreground, rgb(2, 122, 66));
+    background: rgb(2, 122, 66);
+    border-color: rgb(2, 122, 66);
     color: rgb(255, 255, 255);
 }
 .s1-req-guide-link {
@@ -294,6 +239,23 @@ const CALLOUT_STYLES = `
 }
 .s1-req-guide-link:hover {
     background: var(--malachite-pillbutton-background, rgb(245, 245, 245));
+}
+.s1-req-esc-btn:focus-visible,
+.s1-req-copy-btn:focus-visible,
+.s1-req-guide-link:focus-visible {
+    outline: 2px solid var(--malachite-card-foreground, rgb(10, 10, 10));
+    outline-offset: 2px;
+}
+.s1-req-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
 }
 `;
 
@@ -340,6 +302,17 @@ export const buildAdminHandoffMessage = ({
     return guideUrl ? `${base} Setup guide: ${guideUrl}` : base;
 };
 
+const getDeepActiveElement = (): HTMLElement | null => {
+    if (typeof document === 'undefined') {
+        return null;
+    }
+    let active: Element | null = document.activeElement;
+    while (active?.shadowRoot?.activeElement) {
+        active = active.shadowRoot.activeElement;
+    }
+    return active instanceof HTMLElement ? active : null;
+};
+
 const copyToClipboard = async (text: string): Promise<boolean> => {
     if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
         try {
@@ -350,6 +323,7 @@ const copyToClipboard = async (text: string): Promise<boolean> => {
         }
     }
     if (typeof document !== 'undefined') {
+        const previousActive = getDeepActiveElement();
         const textarea = document.createElement('textarea');
         textarea.value = text;
         textarea.setAttribute('readonly', '');
@@ -363,6 +337,7 @@ const copyToClipboard = async (text: string): Promise<boolean> => {
             return false;
         } finally {
             textarea.remove();
+            previousActive?.focus({ preventScroll: true });
         }
     }
     return false;
@@ -380,14 +355,17 @@ export const AuthRequirementsCallout: React.FC<AuthRequirementsCalloutProps> = (
 
     const [isOpen, setIsOpen] = useState(false);
     const [copied, setCopied] = useState(false);
-    const [geometry, setGeometry] = useState<PopoverGeometry>(DEFAULT_GEOMETRY);
 
-    const wrapperRef = useRef<HTMLDivElement | null>(null);
-    const triggerRef = useRef<HTMLButtonElement | null>(null);
-    const popoverRef = useRef<HTMLDivElement | null>(null);
     const copyResetTimerRef = useRef<number | null>(null);
+    const isMountedRef = useRef(false);
+    const isOpenRef = useRef(isOpen);
+    isOpenRef.current = isOpen;
 
-    const popoverId = useId();
+    const contextKey = `${config}\0${provider}\0${String(hasFields)}\0${safeGuideUrl ?? ''}`;
+    const prevContextKeyRef = useRef(contextKey);
+    const contextKeyRef = useRef(contextKey);
+    contextKeyRef.current = contextKey;
+
     const headingId = useId();
 
     const clearCopyTimer = useCallback(() => {
@@ -397,10 +375,13 @@ export const AuthRequirementsCallout: React.FC<AuthRequirementsCalloutProps> = (
         }
     }, []);
 
-    useEffect(() => clearCopyTimer, [clearCopyTimer]);
-
-    const contextKey = `${config}\0${provider}\0${String(hasFields)}\0${safeGuideUrl ?? ''}`;
-    const prevContextKeyRef = useRef(contextKey);
+    useEffect(() => {
+        isMountedRef.current = true;
+        return () => {
+            isMountedRef.current = false;
+            clearCopyTimer();
+        };
+    }, [clearCopyTimer]);
 
     useEffect(() => {
         if (prevContextKeyRef.current !== contextKey) {
@@ -410,109 +391,6 @@ export const AuthRequirementsCallout: React.FC<AuthRequirementsCalloutProps> = (
             clearCopyTimer();
         }
     }, [contextKey, clearCopyTimer]);
-
-    const updateGeometry = useCallback(() => {
-        if (typeof window === 'undefined' || !triggerRef.current || !popoverRef.current) {
-            return;
-        }
-        const triggerRect = triggerRef.current.getBoundingClientRect();
-        if (triggerRect.width === 0 && triggerRect.height === 0) {
-            setGeometry(DEFAULT_GEOMETRY);
-            return;
-        }
-
-        const viewportWidth = window.innerWidth;
-        const viewportHeight = window.innerHeight;
-        const panelWidth = Math.min(
-            POPOVER_WIDTH_PX,
-            Math.max(240, viewportWidth - VIEWPORT_PADDING_PX * 2),
-        );
-        const panelHeight = popoverRef.current.getBoundingClientRect().height || 260;
-
-        let left = triggerRect.right - panelWidth;
-        left = Math.max(
-            VIEWPORT_PADDING_PX,
-            Math.min(left, viewportWidth - panelWidth - VIEWPORT_PADDING_PX),
-        );
-
-        const spaceBelow =
-            viewportHeight - triggerRect.bottom - POPOVER_GAP_PX - VIEWPORT_PADDING_PX;
-        const spaceAbove = triggerRect.top - POPOVER_GAP_PX - VIEWPORT_PADDING_PX;
-        const openAbove = spaceBelow < panelHeight && spaceAbove > spaceBelow;
-        const top = openAbove
-            ? Math.max(VIEWPORT_PADDING_PX, triggerRect.top - POPOVER_GAP_PX - panelHeight)
-            : Math.min(
-                  triggerRect.bottom + POPOVER_GAP_PX,
-                  Math.max(VIEWPORT_PADDING_PX, viewportHeight - panelHeight - VIEWPORT_PADDING_PX),
-              );
-
-        const triggerCenterX = triggerRect.left + triggerRect.width / 2;
-        const arrowRight = Math.max(
-            12,
-            Math.min(panelWidth - 22, left + panelWidth - triggerCenterX - 5),
-        );
-
-        setGeometry({
-            position: 'fixed',
-            top,
-            left,
-            width: panelWidth,
-            placement: openAbove ? 'top' : 'bottom',
-            arrowRight,
-        });
-    }, []);
-
-    useIsomorphicLayoutEffect(() => {
-        if (!isOpen || typeof window === 'undefined') {
-            return;
-        }
-        updateGeometry();
-        window.addEventListener('resize', updateGeometry);
-        window.addEventListener('scroll', updateGeometry, true);
-        return () => {
-            window.removeEventListener('resize', updateGeometry);
-            window.removeEventListener('scroll', updateGeometry, true);
-        };
-    }, [isOpen, updateGeometry]);
-
-    useEffect(() => {
-        if (!isOpen || typeof document === 'undefined') {
-            return;
-        }
-
-        const handleOutsidePress = (event: MouseEvent) => {
-            const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
-            if (path.length > 0) {
-                if (wrapperRef.current && path.includes(wrapperRef.current)) {
-                    return;
-                }
-            } else if (
-                wrapperRef.current &&
-                event.target instanceof Node &&
-                wrapperRef.current.contains(event.target)
-            ) {
-                return;
-            }
-            setIsOpen(false);
-        };
-
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                event.stopPropagation();
-                setIsOpen(false);
-                triggerRef.current?.focus();
-            }
-        };
-
-        document.addEventListener('mousedown', handleOutsidePress, true);
-        document.addEventListener('click', handleOutsidePress, true);
-        document.addEventListener('keydown', handleKeyDown, true);
-        return () => {
-            document.removeEventListener('mousedown', handleOutsidePress, true);
-            document.removeEventListener('click', handleOutsidePress, true);
-            document.removeEventListener('keydown', handleKeyDown, true);
-        };
-    }, [isOpen]);
 
     if (config === '') {
         return null;
@@ -525,37 +403,37 @@ export const AuthRequirementsCallout: React.FC<AuthRequirementsCalloutProps> = (
           : 'Sign in and approve permissions in a popup.';
 
     const handleCopy = async () => {
+        const copyContextKey = contextKey;
         const message = buildAdminHandoffMessage({
             config,
             integrationName: provider,
             guideUrl: safeGuideUrl,
         });
         const didCopy = await copyToClipboard(message);
-        if (!didCopy) {
+        if (
+            !didCopy ||
+            !isMountedRef.current ||
+            !isOpenRef.current ||
+            contextKeyRef.current !== copyContextKey
+        ) {
             return;
         }
         clearCopyTimer();
         setCopied(true);
         if (typeof window !== 'undefined') {
             copyResetTimerRef.current = window.setTimeout(() => {
+                if (!isMountedRef.current) {
+                    return;
+                }
                 setCopied(false);
                 copyResetTimerRef.current = null;
             }, COPY_RESET_MS);
         }
     };
 
-    const popoverStyle = {
-        position: geometry.position,
-        top: geometry.top,
-        left: geometry.left,
-        right: geometry.right,
-        width: geometry.width,
-        '--s1-req-arrow-right': `${geometry.arrowRight}px`,
-    } as React.CSSProperties;
-
     return (
-        <div ref={wrapperRef} className="s1-req-wrap">
-            <style>{CALLOUT_STYLES}</style>
+        <div className="s1-req-wrap">
+            <style>{CHIP_STYLES}</style>
             <div className="s1-req-chip">
                 <div className="s1-req-chip-left">
                     <KeyIcon size={14} className="s1-req-key-icon" />
@@ -564,99 +442,99 @@ export const AuthRequirementsCallout: React.FC<AuthRequirementsCalloutProps> = (
                         <span className="s1-req-role">{config}</span>
                     </div>
                 </div>
-                <button
-                    ref={triggerRef}
-                    type="button"
-                    className="s1-req-help-btn"
-                    aria-label="About role requirements"
-                    aria-expanded={isOpen}
-                    aria-haspopup="dialog"
-                    aria-controls={isOpen ? popoverId : undefined}
-                    onClick={() => setIsOpen((prev) => !prev)}
-                >
-                    ?
-                </button>
-            </div>
-
-            {isOpen && (
-                <div
-                    ref={popoverRef}
-                    id={popoverId}
+                <Popover
+                    open={isOpen}
+                    onOpenChange={setIsOpen}
+                    placement="bottom-end"
+                    padding="none"
+                    elevation="raised"
+                    offset="small"
                     role="dialog"
                     aria-labelledby={headingId}
-                    data-placement={geometry.placement}
-                    className="s1-req-popover"
-                    style={popoverStyle}
-                >
-                    <div className="s1-req-pop-head">
-                        <span id={headingId} className="s1-req-pop-title">
-                            Check access before connecting
-                        </span>
+                    trigger={
                         <button
                             type="button"
-                            className="s1-req-esc-btn"
-                            aria-label="Close"
-                            onClick={() => {
-                                setIsOpen(false);
-                                triggerRef.current?.focus();
-                            }}
+                            className="s1-req-help-btn"
+                            aria-label="About role requirements"
                         >
-                            Esc
+                            ?
                         </button>
-                    </div>
-
-                    <div className="s1-req-pop-body">
-                        <div className="s1-req-step">
-                            <span className="s1-req-step-num" aria-hidden="true">
-                                1
+                    }
+                >
+                    <div className="s1-req-pop-panel">
+                        <style>{POPOVER_STYLES}</style>
+                        <div className="s1-req-pop-head">
+                            <span id={headingId} className="s1-req-pop-title">
+                                Check access before connecting
                             </span>
-                            <div className="s1-req-step-content">
-                                <div className="s1-req-kicker">Required role</div>
-                                <div className="s1-req-step-role">{config}</div>
-                                <div className="s1-req-step-note">
-                                    Non-admin accounts are blocked during sign-in.
+                            <button
+                                type="button"
+                                className="s1-req-esc-btn"
+                                aria-label="Close (Esc)"
+                                onClick={() => setIsOpen(false)}
+                            >
+                                Esc
+                            </button>
+                        </div>
+
+                        <div className="s1-req-pop-body">
+                            <div className="s1-req-step">
+                                <span className="s1-req-step-num" aria-hidden="true">
+                                    1
+                                </span>
+                                <div className="s1-req-step-content">
+                                    <div className="s1-req-kicker">Required role</div>
+                                    <div className="s1-req-step-role">{config}</div>
+                                    <div className="s1-req-step-note">
+                                        Non-admin accounts are blocked during sign-in.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="s1-req-step">
+                                <span className="s1-req-step-num" aria-hidden="true">
+                                    2
+                                </span>
+                                <div className="s1-req-step-content">
+                                    <div className="s1-req-kicker">What happens next</div>
+                                    <div className="s1-req-step-note">{nextStepText}</div>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="s1-req-step">
-                            <span className="s1-req-step-num" aria-hidden="true">
-                                2
-                            </span>
-                            <div className="s1-req-step-content">
-                                <div className="s1-req-kicker">What happens next</div>
-                                <div className="s1-req-step-note">{nextStepText}</div>
+                        <div className="s1-req-handoff">
+                            <div className="s1-req-handoff-label">
+                                Not an admin? Ask someone who is
                             </div>
-                        </div>
-                    </div>
-
-                    <div className="s1-req-handoff">
-                        <div className="s1-req-handoff-label">Not an admin? Ask someone who is</div>
-                        <div className="s1-req-actions">
-                            <button
-                                type="button"
-                                className="s1-req-copy-btn"
-                                data-copied={copied ? 'true' : 'false'}
-                                onClick={handleCopy}
-                            >
-                                {copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
-                                <span>{copied ? 'Copied!' : 'Copy message for admin'}</span>
-                            </button>
-                            {safeGuideUrl && (
-                                <a
-                                    href={safeGuideUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="s1-req-guide-link"
+                            <div className="s1-req-actions">
+                                <button
+                                    type="button"
+                                    className="s1-req-copy-btn"
+                                    data-copied={copied ? 'true' : 'false'}
+                                    onClick={handleCopy}
                                 >
-                                    <span>Setup guide</span>
-                                    <ArrowUpRightIcon size={12} />
-                                </a>
-                            )}
+                                    {copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
+                                    <span>{copied ? 'Copied!' : 'Copy message for admin'}</span>
+                                </button>
+                                {safeGuideUrl && (
+                                    <a
+                                        href={safeGuideUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="s1-req-guide-link"
+                                    >
+                                        <span>Setup guide</span>
+                                        <ArrowUpRightIcon size={12} />
+                                    </a>
+                                )}
+                            </div>
+                            <span className="s1-req-sr-only" aria-live="polite">
+                                {copied ? 'Admin message copied to clipboard.' : ''}
+                            </span>
                         </div>
                     </div>
-                </div>
-            )}
+                </Popover>
+            </div>
         </div>
     );
 };

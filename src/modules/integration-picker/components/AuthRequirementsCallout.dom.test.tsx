@@ -48,8 +48,24 @@ const renderCallout = (
 const helpButton = (rootNode: ParentNode = container) =>
     rootNode.querySelector<HTMLButtonElement>('button[aria-label="About role requirements"]');
 
-const popover = (rootNode: ParentNode = container) =>
-    rootNode.querySelector<HTMLElement>('[role="dialog"]');
+const popover = (): HTMLElement | null => {
+    const hosts = document.body.querySelectorAll('[data-malachite-overlay="popover"]');
+    for (const host of Array.from(hosts)) {
+        const dialog = host.shadowRoot?.querySelector<HTMLElement>('[role="dialog"]');
+        if (dialog) {
+            return dialog;
+        }
+    }
+    return document.body.querySelector<HTMLElement>('[role="dialog"]');
+};
+
+const deepActiveElement = (): Element | null => {
+    let active: Element | null = document.activeElement;
+    while (active?.shadowRoot?.activeElement) {
+        active = active.shadowRoot.activeElement;
+    }
+    return active;
+};
 
 describe('AuthRequirementsCallout', () => {
     it('renders the neutral hairline chip when requirements.config is present and avoids alert banners', () => {
@@ -126,7 +142,7 @@ describe('AuthRequirementsCallout', () => {
         expect(container.firstChild).toBeNull();
     });
 
-    it('toggles the handoff popover on (?) click and closes on Escape or Esc button', () => {
+    it('toggles the handoff popover on (?) click and closes on Escape or Close (Esc) button', () => {
         renderCallout(
             { config: ENTRA_CONFIG_ROLE },
             { integrationName: 'Microsoft Entra', hasFields: true },
@@ -154,16 +170,19 @@ describe('AuthRequirementsCallout', () => {
         });
         expect(popover()).toBeNull();
         expect(helpButton()?.getAttribute('aria-expanded')).toBe('false');
-        expect(document.activeElement).toBe(helpButton());
+        expect(deepActiveElement()).toBe(helpButton());
 
-        // Reopen and close via the Esc close button
+        // Reopen and close via the Close (Esc) button
         act(() => helpButton()?.click());
         expect(popover()).not.toBeNull();
 
-        const escButton = popover()?.querySelector<HTMLButtonElement>('button[aria-label="Close"]');
+        const escButton = popover()?.querySelector<HTMLButtonElement>(
+            'button[aria-label="Close (Esc)"]',
+        );
         expect(escButton).not.toBeNull();
         act(() => escButton?.click());
         expect(popover()).toBeNull();
+        expect(deepActiveElement()).toBe(helpButton());
 
         // Reopen and toggle shut via (?) trigger
         act(() => helpButton()?.click());
@@ -196,7 +215,7 @@ describe('AuthRequirementsCallout', () => {
         );
     });
 
-    it('handles Shadow DOM clicks via composedPath without closing on inner clicks and closes on outside clicks', () => {
+    it('handles Shadow DOM clicks via composedPath without closing on inner clicks and closes on outside mousedown', () => {
         const host = document.createElement('div');
         document.body.appendChild(host);
         const shadowRoot = host.attachShadow({ mode: 'open' });
@@ -224,10 +243,10 @@ describe('AuthRequirementsCallout', () => {
             expect(trigger).not.toBeNull();
             act(() => trigger?.click());
 
-            const dialog = popover(shadowRoot);
+            const dialog = popover();
             expect(dialog).not.toBeNull();
 
-            // Click inside the popover inside Shadow DOM (e.g. step body) must keep it open
+            // Mousedown inside the portaled popover must keep it open
             const bodyEl = dialog?.querySelector<HTMLElement>('.s1-req-pop-body');
             expect(bodyEl).not.toBeNull();
             act(() => {
@@ -236,16 +255,16 @@ describe('AuthRequirementsCallout', () => {
                 );
                 bodyEl?.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true }));
             });
-            expect(popover(shadowRoot)).not.toBeNull();
+            expect(popover()).not.toBeNull();
 
-            // Click outside the Shadow DOM host closes it
+            // Mousedown outside both the trigger ShadowRoot and popover ShadowRoot closes it
             act(() => {
                 outsideButton.dispatchEvent(
                     new MouseEvent('mousedown', { bubbles: true, composed: true }),
                 );
                 outsideButton.click();
             });
-            expect(popover(shadowRoot)).toBeNull();
+            expect(popover()).toBeNull();
         } finally {
             act(() => shadowReactRoot.unmount());
             host.remove();
@@ -253,7 +272,7 @@ describe('AuthRequirementsCallout', () => {
         }
     });
 
-    it('copies admin handoff message on click, shows Copied! for 2s, and supports execCommand fallback', async () => {
+    it('copies admin handoff message, announces aria-live status, resets after 2s, and preserves focus in execCommand fallback', async () => {
         vi.useFakeTimers();
         const writeText = vi.fn().mockResolvedValue(undefined);
         Object.defineProperty(navigator, 'clipboard', {
@@ -271,10 +290,17 @@ describe('AuthRequirementsCallout', () => {
         );
 
         act(() => helpButton()?.click());
-        const copyButton = Array.from(popover()?.querySelectorAll('button') ?? []).find((btn) =>
-            btn.textContent?.includes('Copy message for admin'),
-        );
+        const findCopyButton = () =>
+            Array.from(popover()?.querySelectorAll('button') ?? []).find(
+                (btn) =>
+                    btn.textContent?.includes('Copy message for admin') ||
+                    btn.textContent?.includes('Copied!'),
+            );
+        const copyButton = findCopyButton();
         expect(copyButton).toBeDefined();
+
+        const liveRegion = popover()?.querySelector<HTMLElement>('[aria-live="polite"]');
+        expect(liveRegion?.textContent).toBe('');
 
         await act(async () => {
             copyButton?.click();
@@ -285,27 +311,84 @@ describe('AuthRequirementsCallout', () => {
             `Hi! Could you help connect our Microsoft Entra account? It requires ${ENTRA_CONFIG_ROLE} access to approve permissions. Setup guide: https://docs.stackone.com/connectors/microsoftentra`,
         );
         expect(copyButton?.textContent).toContain('Copied!');
+        expect(liveRegion?.textContent).toBe('Admin message copied to clipboard.');
 
         act(() => {
             vi.advanceTimersByTime(2000);
         });
         expect(copyButton?.textContent).toContain('Copy message for admin');
+        expect(liveRegion?.textContent).toBe('');
 
-        // Fallback when clipboard.writeText rejects
+        // Fallback when clipboard.writeText rejects: execCommand steals focus via textarea,
+        // and finally must restore focus to copyButton so Malachite Popover stays open.
         writeText.mockRejectedValueOnce(new Error('Clipboard blocked'));
-        const execCommand = vi.fn().mockReturnValue(true);
+        const execCommand = vi.fn(() => true);
         Object.defineProperty(document, 'execCommand', {
             configurable: true,
             value: execCommand,
         });
 
+        act(() => {
+            copyButton?.focus();
+        });
+        expect(deepActiveElement()).toBe(copyButton);
+
         await act(async () => {
             copyButton?.click();
+            await Promise.resolve();
             await Promise.resolve();
         });
 
         expect(execCommand).toHaveBeenCalledWith('copy');
-        expect(copyButton?.textContent).toContain('Copied!');
+        expect(popover()).not.toBeNull();
+        expect(findCopyButton()?.textContent).toContain('Copied!');
+        expect(deepActiveElement()).toBe(copyButton);
+    });
+
+    it('guards async clipboard resolution against closing or context changes before writeText settles', async () => {
+        let resolveCopy!: () => void;
+        const writeText = vi.fn(
+            () =>
+                new Promise<void>((resolve) => {
+                    resolveCopy = resolve;
+                }),
+        );
+        Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: { writeText },
+        });
+
+        renderCallout(
+            { config: ENTRA_CONFIG_ROLE },
+            { integrationName: 'Microsoft Entra', hasFields: true },
+        );
+
+        act(() => helpButton()?.click());
+        const copyButton = Array.from(popover()?.querySelectorAll('button') ?? []).find((btn) =>
+            btn.textContent?.includes('Copy message for admin'),
+        );
+        expect(copyButton).toBeDefined();
+
+        act(() => {
+            copyButton?.click();
+        });
+
+        // Switch connector before clipboard promise resolves -> closes popover and invalidates copy
+        renderCallout(
+            { config: 'Google Workspace admin' },
+            { integrationName: 'Google Workspace', hasFields: false },
+        );
+
+        await act(async () => {
+            resolveCopy();
+            await Promise.resolve();
+        });
+
+        act(() => helpButton()?.click());
+        const newCopyButton = Array.from(popover()?.querySelectorAll('button') ?? []).find((btn) =>
+            btn.textContent?.includes('Copy message for admin'),
+        );
+        expect(newCopyButton?.textContent).toContain('Copy message for admin');
     });
 
     it('renders Setup guide external link only when guideUrl is a valid https:// URL', () => {

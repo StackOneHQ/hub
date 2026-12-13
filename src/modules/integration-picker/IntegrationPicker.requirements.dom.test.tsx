@@ -154,12 +154,17 @@ const settle = async () => {
     }
 };
 
-const mount = async () => {
+const mount = async (props?: { showConnectionGuideLink?: boolean }) => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     act(() =>
         root.render(
             <QueryClientProvider client={client}>
-                <IntegrationPicker token="t" baseUrl="http://hub.test" height="600px" />
+                <IntegrationPicker
+                    token="t"
+                    baseUrl="http://hub.test"
+                    height="600px"
+                    showConnectionGuideLink={props?.showConnectionGuideLink}
+                />
             </QueryClientProvider>,
         ),
     );
@@ -199,6 +204,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.restoreAllMocks();
     act(() => root.unmount());
     container.remove();
     vi.clearAllMocks();
@@ -216,7 +222,16 @@ const selectConnector = async (name: string) => {
 };
 const helpButton = () =>
     container.querySelector<HTMLButtonElement>('button[aria-label="About role requirements"]');
-const popover = () => container.querySelector<HTMLElement>('[role="dialog"]');
+const popover = (): HTMLElement | null => {
+    const hosts = document.body.querySelectorAll('[data-malachite-overlay="popover"]');
+    for (const host of Array.from(hosts)) {
+        const dialog = host.shadowRoot?.querySelector<HTMLElement>('[role="dialog"]');
+        if (dialog) {
+            return dialog;
+        }
+    }
+    return document.body.querySelector<HTMLElement>('[role="dialog"]');
+};
 
 describe('IntegrationPicker auth requirements callout', () => {
     it('renders trimmed requirements.config chip from Falcon support.requirements, hides setup, and opens handoff popover with guide link', async () => {
@@ -236,6 +251,36 @@ describe('IntegrationPicker auth requirements callout', () => {
         );
         expect(dialog?.querySelector('a.s1-req-guide-link')?.getAttribute('href')).toBe(
             'https://docs.stackone.com/connectors/microsoftentra',
+        );
+    });
+
+    it('omits Setup guide link and clipboard URL suffix when showConnectionGuideLink is false', async () => {
+        const writeText = vi.fn().mockResolvedValue(undefined);
+        Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: { writeText },
+        });
+
+        await mount({ showConnectionGuideLink: false });
+        await selectConnector('Microsoft Entra');
+
+        act(() => helpButton()?.click());
+        const dialog = popover();
+        expect(dialog).not.toBeNull();
+        expect(dialog?.querySelector('a.s1-req-guide-link')).toBeNull();
+
+        const copyButton = Array.from(dialog?.querySelectorAll('button') ?? []).find((btn) =>
+            btn.textContent?.includes('Copy message for admin'),
+        );
+        expect(copyButton).toBeDefined();
+
+        await act(async () => {
+            copyButton?.click();
+            await Promise.resolve();
+        });
+
+        expect(writeText).toHaveBeenCalledWith(
+            `Hi! Could you help connect our Microsoft Entra account? It requires ${ENTRA_CONFIG_ROLE} access to approve permissions.`,
         );
     });
 

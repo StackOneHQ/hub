@@ -37,11 +37,13 @@ const renderFormView = ({
     fields = [sampleField],
     requirements,
     guideUrl,
+    linkedAtSignIn,
     integrationName = 'Microsoft Entra',
 }: {
     fields?: ConnectorConfigField[];
     requirements?: SupportRequirements | null;
     guideUrl?: string | null;
+    linkedAtSignIn?: boolean;
     integrationName?: string;
 }) => {
     act(() => {
@@ -50,6 +52,7 @@ const renderFormView = ({
                 fields={fields}
                 requirements={requirements}
                 guideUrl={guideUrl}
+                linkedAtSignIn={linkedAtSignIn}
                 onChange={vi.fn()}
                 integrationName={integrationName}
                 connectorKey="microsoftentra"
@@ -61,7 +64,16 @@ const renderFormView = ({
 const helpButton = () =>
     container.querySelector<HTMLButtonElement>('button[aria-label="About role requirements"]');
 
-const popover = () => container.querySelector<HTMLElement>('[role="dialog"]');
+const popover = (): HTMLElement | null => {
+    const hosts = document.body.querySelectorAll('[data-malachite-overlay="popover"]');
+    for (const host of Array.from(hosts)) {
+        const dialog = host.shadowRoot?.querySelector<HTMLElement>('[role="dialog"]');
+        if (dialog) {
+            return dialog;
+        }
+    }
+    return document.body.querySelector<HTMLElement>('[role="dialog"]');
+};
 
 describe('IntegrationFormView auth requirements callout', () => {
     it('renders the neutral config requirement chip above fields and hides setup requirement', () => {
@@ -107,6 +119,28 @@ describe('IntegrationFormView auth requirements callout', () => {
         expect(popover()?.textContent).toContain(
             'Sign in to Google Workspace and approve permissions in a popup.',
         );
+    });
+
+    it('omits auth requirements callout when linkedAtSignIn is true even if requirements.config is set', () => {
+        renderFormView({
+            fields: [],
+            linkedAtSignIn: true,
+            requirements: {
+                config: ENTRA_CONFIG_ROLE,
+            },
+        });
+        expect(container.querySelector('.s1-req-chip')).toBeNull();
+        expect(container.textContent).not.toContain(ENTRA_CONFIG_ROLE);
+
+        renderFormView({
+            fields: [sampleField],
+            linkedAtSignIn: true,
+            requirements: {
+                config: ENTRA_CONFIG_ROLE,
+            },
+        });
+        expect(container.querySelector('.s1-req-chip')).toBeNull();
+        expect(container.textContent).not.toContain(ENTRA_CONFIG_ROLE);
     });
 
     it('trims whitespace and omits callout when missing, empty, or setup-only', () => {
