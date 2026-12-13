@@ -34,6 +34,7 @@ interface IntegrationPickerContentProps {
     fields: ConnectorConfigField[];
     notices?: AuthenticationNotice[];
     requirements?: SupportRequirements | null;
+    guideUrl?: string | null;
     linkedAtSignIn?: boolean;
     selectedCategory: string | null;
     search: string;
@@ -63,6 +64,7 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
     fields,
     notices,
     requirements,
+    guideUrl,
     linkedAtSignIn,
     selectedCategory,
     search,
@@ -139,6 +141,7 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
                 fields={fields}
                 notices={notices}
                 requirements={requirements}
+                guideUrl={guideUrl}
                 linkedAtSignIn={linkedAtSignIn}
                 error={connectionState.error}
                 onChange={onChange}

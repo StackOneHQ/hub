@@ -214,34 +214,49 @@ const selectConnector = async (name: string) => {
     act(() => row(name)?.click());
     await settle();
 };
+const helpButton = () =>
+    container.querySelector<HTMLButtonElement>('button[aria-label="About role requirements"]');
+const popover = () => container.querySelector<HTMLElement>('[role="dialog"]');
 
 describe('IntegrationPicker auth requirements callout', () => {
-    it('renders trimmed requirements.config from Falcon support.requirements and hides setup', async () => {
+    it('renders trimmed requirements.config chip from Falcon support.requirements, hides setup, and opens handoff popover with guide link', async () => {
         await mount();
         await selectConnector('Microsoft Entra');
 
-        expect(container.querySelector('.alert-lead strong')?.textContent).toBe(
-            'Account linking requires:',
-        );
-        expect(container.querySelector('.md-paragraph')?.textContent).toBe(ENTRA_CONFIG_ROLE);
+        expect(container.querySelector('.alert-info')).toBeNull();
+        expect(container.querySelector('.s1-req-label')?.textContent).toBe('Requires');
+        expect(container.querySelector('.s1-req-role')?.textContent).toBe(ENTRA_CONFIG_ROLE);
         expect(container.textContent).not.toContain(ENTRA_SETUP_ROLE);
+
+        act(() => helpButton()?.click());
+        const dialog = popover();
+        expect(dialog).not.toBeNull();
+        expect(dialog?.textContent).toContain(
+            'Sign in to Microsoft Entra and approve permissions in a popup.',
+        );
+        expect(dialog?.querySelector('a.s1-req-guide-link')?.getAttribute('href')).toBe(
+            'https://docs.stackone.com/connectors/microsoftentra',
+        );
     });
 
-    it('reads requirements.config from Legacy/V2 authentication guide.requirements', async () => {
+    it('reads requirements.config from Legacy/V2 authentication guide.requirements and sets hasFields copy', async () => {
         await mount();
         await selectConnector('Okta');
 
-        expect(container.querySelector('.alert-lead strong')?.textContent).toBe(
-            'Account linking requires:',
-        );
-        expect(container.querySelector('.md-paragraph')?.textContent).toBe('Okta admin');
+        expect(container.querySelector('.s1-req-label')?.textContent).toBe('Requires');
+        expect(container.querySelector('.s1-req-role')?.textContent).toBe('Okta admin');
         expect(container.textContent).not.toContain('Okta Super Admin');
+
+        act(() => helpButton()?.click());
+        expect(popover()?.textContent).toContain(
+            'Enter the fields below, then sign in to approve access.',
+        );
     });
 
     it('updates dynamically when switching profiles or connectors with setup-only/empty config', async () => {
         await mount();
         await selectConnector('Microsoft Entra');
-        expect(container.querySelector('.md-paragraph')?.textContent).toBe(ENTRA_CONFIG_ROLE);
+        expect(container.querySelector('.s1-req-role')?.textContent).toBe(ENTRA_CONFIG_ROLE);
 
         // Open Profile dropdown and switch to the API Key profile (setup-only requirements)
         const profileTrigger = container.querySelector<HTMLButtonElement>(
@@ -259,7 +274,7 @@ describe('IntegrationPicker auth requirements callout', () => {
         await settle();
 
         expect(container.querySelector('[name="api_key"]')).not.toBeNull();
-        expect(container.querySelector('.alert-lead')).toBeNull();
+        expect(container.querySelector('.s1-req-chip')).toBeNull();
         expect(container.textContent).not.toContain(ENTRA_SETUP_ROLE);
 
         // Go back to list and select BambooHR (whitespace-only config, setup-only)
@@ -269,7 +284,7 @@ describe('IntegrationPicker auth requirements callout', () => {
         await selectConnector('BambooHR');
 
         expect(container.querySelector('[name="subdomain"]')).not.toBeNull();
-        expect(container.querySelector('.alert-lead')).toBeNull();
+        expect(container.querySelector('.s1-req-chip')).toBeNull();
         expect(container.textContent).not.toContain('BambooHR Admin');
     });
 
@@ -297,12 +312,8 @@ describe('IntegrationPicker auth requirements callout', () => {
         await mount();
         await selectConnector('Okta');
 
-        expect(container.querySelector('.alert-lead strong')?.textContent).toBe(
-            'Account linking requires:',
-        );
-        expect(container.querySelector('.md-paragraph')?.textContent).toBe(
-            'Google Workspace admin',
-        );
+        expect(container.querySelector('.s1-req-label')?.textContent).toBe('Requires');
+        expect(container.querySelector('.s1-req-role')?.textContent).toBe('Google Workspace admin');
         expect(container.textContent).not.toContain('Okta Super Admin');
     });
 });

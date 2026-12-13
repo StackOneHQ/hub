@@ -6,6 +6,7 @@ interface IntegrationFormViewProps {
     fields: ConnectorConfigField[];
     notices?: AuthenticationNotice[];
     requirements?: SupportRequirements | null;
+    guideUrl?: string | null;
     linkedAtSignIn?: boolean;
     error?: {
         message: string;
@@ -23,6 +24,7 @@ export const IntegrationFormView: React.FC<IntegrationFormViewProps> = ({
     fields,
     notices,
     requirements,
+    guideUrl,
     linkedAtSignIn,
     error,
     onChange,
@@ -37,6 +39,7 @@ export const IntegrationFormView: React.FC<IntegrationFormViewProps> = ({
             fields={fields}
             notices={notices}
             requirements={requirements}
+            guideUrl={guideUrl}
             linkedAtSignIn={linkedAtSignIn}
             error={error}
             onChange={onChange}

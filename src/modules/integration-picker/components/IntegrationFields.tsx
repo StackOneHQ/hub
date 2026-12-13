@@ -230,6 +230,7 @@ interface IntegrationFieldsProps {
     fields: Array<ConnectorConfigField>;
     notices?: Array<AuthenticationNotice>;
     requirements?: SupportRequirements | null;
+    guideUrl?: string | null;
     linkedAtSignIn?: boolean;
     error?: {
         message: string;
@@ -248,8 +249,9 @@ const NoFieldsView: React.FC<{
     error?: { message: string; provider_response: string };
     notices?: AuthenticationNotice[];
     requirements?: SupportRequirements | null;
+    guideUrl?: string | null;
     linkedAtSignIn?: boolean;
-}> = ({ integrationName, error, notices = [], requirements, linkedAtSignIn }) => {
+}> = ({ integrationName, error, notices = [], requirements, guideUrl, linkedAtSignIn }) => {
     const hasConfigRequirement = trimmedConfigRequirement(requirements) !== '';
 
     // No fields for a notice to sit above or below, so position is irrelevant here —
@@ -267,7 +269,12 @@ const NoFieldsView: React.FC<{
                             <ErrorBlock error={error} />
                         </Alert>
                     )}
-                    <AuthRequirementsCallout requirements={requirements} />
+                    <AuthRequirementsCallout
+                        requirements={requirements}
+                        integrationName={integrationName}
+                        hasFields={false}
+                        guideUrl={guideUrl}
+                    />
                     {notices.map((n) => (
                         <Alert
                             key={n.key}
@@ -306,6 +313,7 @@ export const IntegrationForm: React.FC<IntegrationFieldsProps> = ({
     fields,
     notices = [],
     requirements,
+    guideUrl,
     linkedAtSignIn,
     onChange,
     error,
@@ -374,6 +382,7 @@ export const IntegrationForm: React.FC<IntegrationFieldsProps> = ({
                 error={error}
                 notices={notices}
                 requirements={requirements}
+                guideUrl={guideUrl}
                 linkedAtSignIn={linkedAtSignIn}
             />
         );
@@ -387,7 +396,12 @@ export const IntegrationForm: React.FC<IntegrationFieldsProps> = ({
                         <ErrorBlock error={error} />
                     </Alert>
                 )}
-                <AuthRequirementsCallout requirements={requirements} />
+                <AuthRequirementsCallout
+                    requirements={requirements}
+                    integrationName={integrationName}
+                    hasFields={true}
+                    guideUrl={guideUrl}
+                />
                 <Form>
                     {displayedFields.map((field) => {
                         const key =
