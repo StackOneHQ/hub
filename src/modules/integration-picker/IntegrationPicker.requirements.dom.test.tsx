@@ -53,6 +53,11 @@ const bamboo = integration('BambooHR', {
     integration_id: 'bamboo-id',
     authentication_config_key: 'api_key',
 });
+const hubspot = integration('HubSpot', {
+    provider: 'hubspot',
+    integration_id: 'hubspot-id',
+    authentication_config_key: 'api_key',
+});
 
 const entraOAuthFalconConfig: FalconConnectorConfig = {
     key: 'microsoftentra',
@@ -120,6 +125,18 @@ const bambooNoRequirementsConfig: FalconConnectorConfig = {
     },
 };
 
+const hubspotCustomTokenConfig: FalconConnectorConfig = {
+    key: 'hubspot',
+    name: 'HubSpot',
+    type: 'custom',
+    configFields: [textField('access_token', 'Private App Access Token')],
+    support: {
+        requirements: {
+            config: 'Edit Organization permission',
+        },
+    },
+};
+
 const api = vi.hoisted(() => ({
     integrations: [] as Integration[],
     configs: {} as Record<string, ConnectorConfig>,
@@ -173,12 +190,13 @@ const mount = async (props?: { showConnectionGuideLink?: boolean }) => {
 
 beforeEach(() => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-    api.integrations = [entra, okta, bamboo];
+    api.integrations = [entra, okta, bamboo, hubspot];
     api.configs = {
         'entra-oauth-id': entraOAuthFalconConfig,
         'entra-apikey-id': entraApiKeyFalconConfig,
         'okta-id': oktaLegacyConfig,
         'bamboo-id': bambooNoRequirementsConfig,
+        'hubspot-id': hubspotCustomTokenConfig,
     };
     api.profiles = {
         'entra-oauth-id': [
@@ -221,7 +239,7 @@ const selectConnector = async (name: string) => {
     await settle();
 };
 const helpButton = () =>
-    container.querySelector<HTMLButtonElement>('button[aria-label="About role requirements"]');
+    container.querySelector<HTMLButtonElement>('button[aria-label="About access requirements"]');
 const popover = (): HTMLElement | null => {
     const hosts = document.body.querySelectorAll('[data-malachite-overlay="popover"]');
     for (const host of Array.from(hosts)) {
@@ -247,11 +265,32 @@ describe('IntegrationPicker auth requirements callout', () => {
         const dialog = popover();
         expect(dialog).not.toBeNull();
         expect(dialog?.textContent).toContain(
-            'Sign in to Microsoft Entra and approve permissions in a popup.',
+            'Accounts without this access may be blocked during sign-in or fail to connect.',
+        );
+        expect(dialog?.textContent).toContain(
+            'Click Connect to sign in to Microsoft Entra and approve access in a popup.',
         );
         expect(dialog?.querySelector('a.s1-req-guide-link')?.getAttribute('href')).toBe(
             'https://docs.stackone.com/connectors/microsoftentra',
         );
+    });
+
+    it('derives isOAuthFlow=false for custom API key / token connectors and omits sign-in copy', async () => {
+        await mount();
+        await selectConnector('HubSpot');
+
+        expect(container.querySelector('.s1-req-role')?.textContent).toBe(
+            'Edit Organization permission',
+        );
+
+        act(() => helpButton()?.click());
+        const dialog = popover();
+        expect(dialog).not.toBeNull();
+        expect(dialog?.textContent).toContain(
+            'You need this access in HubSpot to create or enter valid credentials.',
+        );
+        expect(dialog?.textContent).toContain('Enter the credentials below and click Connect.');
+        expect(dialog?.textContent).not.toMatch(/sign-in/i);
     });
 
     it('omits Setup guide link and clipboard URL suffix when showConnectionGuideLink is false', async () => {
@@ -270,7 +309,7 @@ describe('IntegrationPicker auth requirements callout', () => {
         expect(dialog?.querySelector('a.s1-req-guide-link')).toBeNull();
 
         const copyButton = Array.from(dialog?.querySelectorAll('button') ?? []).find((btn) =>
-            btn.textContent?.includes('Copy message for admin'),
+            btn.textContent?.includes('Copy request message'),
         );
         expect(copyButton).toBeDefined();
 
@@ -280,7 +319,7 @@ describe('IntegrationPicker auth requirements callout', () => {
         });
 
         expect(writeText).toHaveBeenCalledWith(
-            `Hi! Could you help connect our Microsoft Entra account? It requires ${ENTRA_CONFIG_ROLE} access to approve permissions.`,
+            `Hi! Could you help connect our Microsoft Entra account? It requires: ${ENTRA_CONFIG_ROLE}.`,
         );
     });
 
@@ -294,7 +333,7 @@ describe('IntegrationPicker auth requirements callout', () => {
 
         act(() => helpButton()?.click());
         expect(popover()?.textContent).toContain(
-            'Enter the fields below, then sign in to approve access.',
+            'Enter the fields below, then click Connect to sign in to Okta and approve access.',
         );
     });
 

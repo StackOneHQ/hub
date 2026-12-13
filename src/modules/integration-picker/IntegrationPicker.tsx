@@ -51,6 +51,7 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
         notices,
         guide,
         linkedAtSignIn,
+        isOAuthFlow,
 
         // State
         connectionState,
@@ -192,6 +193,7 @@ export const IntegrationPicker: React.FC<IntegrationPickerProps> = ({
                 requirements={guide?.requirements}
                 guideUrl={showConnectionGuideLink === false ? undefined : guide?.supportLink}
                 linkedAtSignIn={linkedAtSignIn}
+                isOAuthFlow={isOAuthFlow}
                 loadError={loadError}
                 onRetryLoad={retryLoad}
                 onSelect={setSelectedIntegration}

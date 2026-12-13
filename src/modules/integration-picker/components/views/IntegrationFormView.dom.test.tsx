@@ -38,12 +38,14 @@ const renderFormView = ({
     requirements,
     guideUrl,
     linkedAtSignIn,
+    isOAuthFlow,
     integrationName = 'Microsoft Entra',
 }: {
     fields?: ConnectorConfigField[];
     requirements?: SupportRequirements | null;
     guideUrl?: string | null;
     linkedAtSignIn?: boolean;
+    isOAuthFlow?: boolean;
     integrationName?: string;
 }) => {
     act(() => {
@@ -53,6 +55,7 @@ const renderFormView = ({
                 requirements={requirements}
                 guideUrl={guideUrl}
                 linkedAtSignIn={linkedAtSignIn}
+                isOAuthFlow={isOAuthFlow}
                 onChange={vi.fn()}
                 integrationName={integrationName}
                 connectorKey="microsoftentra"
@@ -62,7 +65,7 @@ const renderFormView = ({
 };
 
 const helpButton = () =>
-    container.querySelector<HTMLButtonElement>('button[aria-label="About role requirements"]');
+    container.querySelector<HTMLButtonElement>('button[aria-label="About access requirements"]');
 
 const popover = (): HTMLElement | null => {
     const hosts = document.body.querySelectorAll('[data-malachite-overlay="popover"]');
@@ -82,6 +85,7 @@ describe('IntegrationFormView auth requirements callout', () => {
                 setup: ENTRA_SETUP_ROLE,
                 config: ENTRA_CONFIG_ROLE,
             },
+            isOAuthFlow: true,
             guideUrl: 'https://docs.stackone.com/connectors/microsoftentra',
         });
 
@@ -93,17 +97,36 @@ describe('IntegrationFormView auth requirements callout', () => {
 
         act(() => helpButton()?.click());
         expect(popover()?.textContent).toContain(
-            'Enter the fields below, then sign in to approve access.',
+            'Enter the fields below, then click Connect to sign in to Microsoft Entra and approve access.',
         );
         expect(popover()?.querySelector('a.s1-req-guide-link')?.getAttribute('href')).toBe(
             'https://docs.stackone.com/connectors/microsoftentra',
         );
     });
 
+    it('renders credential-only copy when isOAuthFlow is false on API key or custom forms', () => {
+        renderFormView({
+            integrationName: 'Asana',
+            isOAuthFlow: false,
+            requirements: {
+                config: 'Edit Organization permission',
+            },
+        });
+
+        act(() => helpButton()?.click());
+        const dialog = popover();
+        expect(dialog?.textContent).toContain(
+            'You need this access in Asana to create or enter valid credentials.',
+        );
+        expect(dialog?.textContent).toContain('Enter the credentials below and click Connect.');
+        expect(dialog?.textContent).not.toMatch(/sign-in/i);
+    });
+
     it('renders the config requirement chip on fieldless OAuth views with popup handoff copy', () => {
         renderFormView({
             fields: [],
             integrationName: 'Google Workspace',
+            isOAuthFlow: true,
             requirements: {
                 setup: ENTRA_SETUP_ROLE,
                 config: ENTRA_SETUP_ROLE,
@@ -117,7 +140,7 @@ describe('IntegrationFormView auth requirements callout', () => {
 
         act(() => helpButton()?.click());
         expect(popover()?.textContent).toContain(
-            'Sign in to Google Workspace and approve permissions in a popup.',
+            'Click Connect to sign in to Google Workspace and approve access in a popup.',
         );
     });
 

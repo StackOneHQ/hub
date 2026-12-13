@@ -30,6 +30,7 @@ const renderCallout = (
     props?: {
         integrationName?: string;
         hasFields?: boolean;
+        isOAuthFlow?: boolean;
         guideUrl?: string | null;
     },
 ) => {
@@ -39,6 +40,7 @@ const renderCallout = (
                 requirements={requirements}
                 integrationName={props?.integrationName}
                 hasFields={props?.hasFields}
+                isOAuthFlow={props?.isOAuthFlow}
                 guideUrl={props?.guideUrl}
             />,
         );
@@ -46,7 +48,7 @@ const renderCallout = (
 };
 
 const helpButton = (rootNode: ParentNode = container) =>
-    rootNode.querySelector<HTMLButtonElement>('button[aria-label="About role requirements"]');
+    rootNode.querySelector<HTMLButtonElement>('button[aria-label="About access requirements"]');
 
 const popover = (): HTMLElement | null => {
     const hosts = document.body.querySelectorAll('[data-malachite-overlay="popover"]');
@@ -84,13 +86,39 @@ describe('AuthRequirementsCallout', () => {
         expect(trigger?.getAttribute('aria-haspopup')).toBe('dialog');
     });
 
-    it('renders long 47-character role names cleanly without truncation', () => {
+    it('renders long 47-character role names and non-admin granular permissions cleanly without truncation', () => {
         expect(ENTRA_SETUP_ROLE.length).toBe(47);
         renderCallout({ config: ENTRA_SETUP_ROLE });
 
         const role = container.querySelector('.s1-req-role');
         expect(role?.textContent).toBe(ENTRA_SETUP_ROLE);
         expect(container.textContent).toContain(ENTRA_SETUP_ROLE);
+
+        renderCallout(
+            { config: 'Edit Organization permission' },
+            { integrationName: 'Asana', hasFields: true, isOAuthFlow: false },
+        );
+        expect(container.querySelector('.s1-req-role')?.textContent).toBe(
+            'Edit Organization permission',
+        );
+        act(() => helpButton()?.click());
+        const dialog = popover();
+        expect(dialog).not.toBeNull();
+        expect(dialog?.textContent).toContain('Required access');
+        expect(dialog?.textContent).toContain('Edit Organization permission');
+        expect(dialog?.textContent).toContain(
+            'You need this access in Asana to create or enter valid credentials.',
+        );
+        expect(dialog?.textContent).toContain('Enter the credentials below and click Connect.');
+        expect(dialog?.textContent).toContain("Don't have this access? Ask someone who does");
+        const visibleText = [
+            dialog?.querySelector('.s1-req-pop-head')?.textContent,
+            dialog?.querySelector('.s1-req-pop-body')?.textContent,
+            dialog?.querySelector('.s1-req-handoff')?.textContent,
+        ].join(' ');
+        expect(visibleText).not.toMatch(/sign-in/i);
+        expect(visibleText).not.toMatch(/\badmin\b/i);
+        expect(visibleText).not.toMatch(/\brole\b/i);
     });
 
     it('trims surrounding whitespace around requirements.config', () => {
@@ -145,7 +173,7 @@ describe('AuthRequirementsCallout', () => {
     it('toggles the handoff popover on (?) click and closes on Escape or Close (Esc) button', () => {
         renderCallout(
             { config: ENTRA_CONFIG_ROLE },
-            { integrationName: 'Microsoft Entra', hasFields: true },
+            { integrationName: 'Microsoft Entra', hasFields: true, isOAuthFlow: true },
         );
 
         expect(popover()).toBeNull();
@@ -156,14 +184,16 @@ describe('AuthRequirementsCallout', () => {
         expect(dialog).not.toBeNull();
         expect(helpButton()?.getAttribute('aria-expanded')).toBe('true');
         expect(dialog?.textContent).toContain('Check access before connecting');
-        expect(dialog?.textContent).toContain('Required role');
+        expect(dialog?.textContent).toContain('Required access');
         expect(dialog?.textContent).toContain(ENTRA_CONFIG_ROLE);
-        expect(dialog?.textContent).toContain('Non-admin accounts are blocked during sign-in.');
+        expect(dialog?.textContent).toContain(
+            'Accounts without this access may be blocked during sign-in or fail to connect.',
+        );
         expect(dialog?.textContent).toContain('What happens next');
         expect(dialog?.textContent).toContain(
-            'Enter the fields below, then sign in to approve access.',
+            'Enter the fields below, then click Connect to sign in to Microsoft Entra and approve access.',
         );
-        expect(dialog?.textContent).toContain('Not an admin? Ask someone who is');
+        expect(dialog?.textContent).toContain("Don't have this access? Ask someone who does");
 
         act(() => {
             document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
@@ -191,27 +221,67 @@ describe('AuthRequirementsCallout', () => {
         expect(popover()).toBeNull();
     });
 
-    it('derives Step 2 copy from hasFields and integrationName', () => {
+    it('derives Step 1 & Step 2 copy from isOAuthFlow, hasFields, and integrationName', () => {
+        // OAuth + no fields + provider
         renderCallout(
             { config: 'Google Workspace admin' },
-            { integrationName: 'Google Workspace', hasFields: false },
+            { integrationName: 'Google Workspace', hasFields: false, isOAuthFlow: true },
         );
         act(() => helpButton()?.click());
         expect(popover()?.textContent).toContain(
-            'Sign in to Google Workspace and approve permissions in a popup.',
+            'Accounts without this access may be blocked during sign-in or fail to connect.',
+        );
+        expect(popover()?.textContent).toContain(
+            'Click Connect to sign in to Google Workspace and approve access in a popup.',
         );
 
-        renderCallout({ config: 'Google Workspace admin' }, { hasFields: false });
+        // OAuth + no fields + no provider fallback
+        renderCallout(
+            { config: 'Google Workspace admin' },
+            { hasFields: false, isOAuthFlow: true },
+        );
         act(() => helpButton()?.click());
-        expect(popover()?.textContent).toContain('Sign in and approve permissions in a popup.');
+        expect(popover()?.textContent).toContain(
+            'Click Connect to sign in and approve access in a popup.',
+        );
 
+        // OAuth + fields + provider
         renderCallout(
             { config: ENTRA_CONFIG_ROLE },
-            { integrationName: 'Microsoft Entra', hasFields: true },
+            { integrationName: 'Microsoft Entra', hasFields: true, isOAuthFlow: true },
         );
         act(() => helpButton()?.click());
         expect(popover()?.textContent).toContain(
-            'Enter the fields below, then sign in to approve access.',
+            'Enter the fields below, then click Connect to sign in to Microsoft Entra and approve access.',
+        );
+
+        // OAuth + fields + no provider fallback
+        renderCallout({ config: ENTRA_CONFIG_ROLE }, { hasFields: true, isOAuthFlow: true });
+        act(() => helpButton()?.click());
+        expect(popover()?.textContent).toContain(
+            'Enter the fields below, then click Connect to sign in and approve access.',
+        );
+
+        // Non-OAuth + fields + provider (API Key / token / client credentials)
+        renderCallout(
+            { config: 'Edit Organization permission' },
+            { integrationName: 'HubSpot', hasFields: true, isOAuthFlow: false },
+        );
+        act(() => helpButton()?.click());
+        expect(popover()?.textContent).toContain(
+            'You need this access in HubSpot to create or enter valid credentials.',
+        );
+        expect(popover()?.textContent).toContain('Enter the credentials below and click Connect.');
+        expect(popover()?.textContent).not.toContain('sign-in');
+
+        // Non-OAuth + no provider fallback
+        renderCallout(
+            { config: 'Edit Organization permission' },
+            { hasFields: true, isOAuthFlow: false },
+        );
+        act(() => helpButton()?.click());
+        expect(popover()?.textContent).toContain(
+            'You need this access to create or enter valid credentials.',
         );
     });
 
@@ -272,7 +342,7 @@ describe('AuthRequirementsCallout', () => {
         }
     });
 
-    it('copies admin handoff message, announces aria-live status, resets after 2s, and preserves focus in execCommand fallback', async () => {
+    it('copies OAuth and non-OAuth request messages, announces aria-live status, resets after 2s, and preserves focus in execCommand fallback', async () => {
         vi.useFakeTimers();
         const writeText = vi.fn().mockResolvedValue(undefined);
         Object.defineProperty(navigator, 'clipboard', {
@@ -285,6 +355,7 @@ describe('AuthRequirementsCallout', () => {
             {
                 integrationName: 'Microsoft Entra',
                 hasFields: true,
+                isOAuthFlow: true,
                 guideUrl: 'https://docs.stackone.com/connectors/microsoftentra',
             },
         );
@@ -293,8 +364,9 @@ describe('AuthRequirementsCallout', () => {
         const findCopyButton = () =>
             Array.from(popover()?.querySelectorAll('button') ?? []).find(
                 (btn) =>
-                    btn.textContent?.includes('Copy message for admin') ||
-                    btn.textContent?.includes('Copied!'),
+                    btn.textContent?.includes('Copy request message') ||
+                    btn.textContent?.includes('Copied!') ||
+                    btn.textContent?.includes("Couldn't copy"),
             );
         const copyButton = findCopyButton();
         expect(copyButton).toBeDefined();
@@ -308,15 +380,15 @@ describe('AuthRequirementsCallout', () => {
         });
 
         expect(writeText).toHaveBeenCalledWith(
-            `Hi! Could you help connect our Microsoft Entra account? It requires ${ENTRA_CONFIG_ROLE} access to approve permissions. Setup guide: https://docs.stackone.com/connectors/microsoftentra`,
+            `Hi! Could you help connect our Microsoft Entra account? It requires: ${ENTRA_CONFIG_ROLE}. Setup guide: https://docs.stackone.com/connectors/microsoftentra`,
         );
         expect(copyButton?.textContent).toContain('Copied!');
-        expect(liveRegion?.textContent).toBe('Admin message copied to clipboard.');
+        expect(liveRegion?.textContent).toBe('Request message copied to clipboard.');
 
         act(() => {
             vi.advanceTimersByTime(2000);
         });
-        expect(copyButton?.textContent).toContain('Copy message for admin');
+        expect(copyButton?.textContent).toContain('Copy request message');
         expect(liveRegion?.textContent).toBe('');
 
         // Fallback when clipboard.writeText rejects: execCommand steals focus via textarea,
@@ -343,6 +415,72 @@ describe('AuthRequirementsCallout', () => {
         expect(popover()).not.toBeNull();
         expect(findCopyButton()?.textContent).toContain('Copied!');
         expect(deepActiveElement()).toBe(copyButton);
+
+        // Non-OAuth copy message phrasing
+        renderCallout(
+            { config: 'Edit Organization permission' },
+            {
+                integrationName: 'Asana',
+                hasFields: true,
+                isOAuthFlow: false,
+            },
+        );
+        act(() => helpButton()?.click());
+        const nonOAuthCopyButton = findCopyButton();
+        expect(nonOAuthCopyButton).toBeDefined();
+
+        await act(async () => {
+            nonOAuthCopyButton?.click();
+            await Promise.resolve();
+        });
+
+        expect(writeText).toHaveBeenLastCalledWith(
+            'Hi! Could you help connect our Asana account? Setting up the credentials requires: Edit Organization permission.',
+        );
+    });
+
+    it("surfaces Couldn't copy state and aria-live announcement for 2s when both clipboard paths fail", async () => {
+        vi.useFakeTimers();
+        const writeText = vi.fn().mockRejectedValue(new Error('Clipboard blocked'));
+        Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: { writeText },
+        });
+        const execCommand = vi.fn(() => false);
+        Object.defineProperty(document, 'execCommand', {
+            configurable: true,
+            value: execCommand,
+        });
+
+        renderCallout(
+            { config: 'Edit Organization permission' },
+            { integrationName: 'Asana', hasFields: true, isOAuthFlow: false },
+        );
+
+        act(() => helpButton()?.click());
+        const copyButton = Array.from(popover()?.querySelectorAll('button') ?? []).find((btn) =>
+            btn.textContent?.includes('Copy request message'),
+        );
+        expect(copyButton).toBeDefined();
+        const liveRegion = popover()?.querySelector<HTMLElement>('[aria-live="polite"]');
+
+        await act(async () => {
+            copyButton?.click();
+            await Promise.resolve();
+            await Promise.resolve();
+        });
+
+        expect(copyButton?.getAttribute('data-copy-state')).toBe('error');
+        expect(copyButton?.textContent).toContain("Couldn't copy");
+        expect(liveRegion?.textContent).toBe('Could not copy request message.');
+
+        act(() => {
+            vi.advanceTimersByTime(2000);
+        });
+
+        expect(copyButton?.getAttribute('data-copy-state')).toBe('idle');
+        expect(copyButton?.textContent).toContain('Copy request message');
+        expect(liveRegion?.textContent).toBe('');
     });
 
     it('guards async clipboard resolution against closing or context changes before writeText settles', async () => {
@@ -365,7 +503,7 @@ describe('AuthRequirementsCallout', () => {
 
         act(() => helpButton()?.click());
         const copyButton = Array.from(popover()?.querySelectorAll('button') ?? []).find((btn) =>
-            btn.textContent?.includes('Copy message for admin'),
+            btn.textContent?.includes('Copy request message'),
         );
         expect(copyButton).toBeDefined();
 
@@ -386,9 +524,9 @@ describe('AuthRequirementsCallout', () => {
 
         act(() => helpButton()?.click());
         const newCopyButton = Array.from(popover()?.querySelectorAll('button') ?? []).find((btn) =>
-            btn.textContent?.includes('Copy message for admin'),
+            btn.textContent?.includes('Copy request message'),
         );
-        expect(newCopyButton?.textContent).toContain('Copy message for admin');
+        expect(newCopyButton?.textContent).toContain('Copy request message');
     });
 
     it('renders Setup guide external link only when guideUrl is a valid https:// URL', () => {

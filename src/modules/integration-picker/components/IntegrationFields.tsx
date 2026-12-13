@@ -232,6 +232,7 @@ interface IntegrationFieldsProps {
     requirements?: SupportRequirements | null;
     guideUrl?: string | null;
     linkedAtSignIn?: boolean;
+    isOAuthFlow?: boolean;
     error?: {
         message: string;
         provider_response: string;
@@ -251,7 +252,16 @@ const NoFieldsView: React.FC<{
     requirements?: SupportRequirements | null;
     guideUrl?: string | null;
     linkedAtSignIn?: boolean;
-}> = ({ integrationName, error, notices = [], requirements, guideUrl, linkedAtSignIn }) => {
+    isOAuthFlow?: boolean;
+}> = ({
+    integrationName,
+    error,
+    notices = [],
+    requirements,
+    guideUrl,
+    linkedAtSignIn,
+    isOAuthFlow = true,
+}) => {
     const hasConfigRequirement = !linkedAtSignIn && trimmedConfigRequirement(requirements) !== '';
 
     // No fields for a notice to sit above or below, so position is irrelevant here —
@@ -275,6 +285,7 @@ const NoFieldsView: React.FC<{
                             integrationName={integrationName}
                             hasFields={false}
                             guideUrl={guideUrl}
+                            isOAuthFlow={isOAuthFlow}
                         />
                     )}
                     {notices.map((n) => (
@@ -317,6 +328,7 @@ export const IntegrationForm: React.FC<IntegrationFieldsProps> = ({
     requirements,
     guideUrl,
     linkedAtSignIn,
+    isOAuthFlow = true,
     onChange,
     error,
     onValidationChange,
@@ -386,6 +398,7 @@ export const IntegrationForm: React.FC<IntegrationFieldsProps> = ({
                 requirements={requirements}
                 guideUrl={guideUrl}
                 linkedAtSignIn={linkedAtSignIn}
+                isOAuthFlow={isOAuthFlow}
             />
         );
     }
@@ -403,6 +416,7 @@ export const IntegrationForm: React.FC<IntegrationFieldsProps> = ({
                     integrationName={integrationName}
                     hasFields={true}
                     guideUrl={guideUrl}
+                    isOAuthFlow={isOAuthFlow}
                 />
                 <Form>
                     {displayedFields.map((field) => {

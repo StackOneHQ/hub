@@ -402,6 +402,15 @@ export const useIntegrationPicker = ({
         return connectorData.config;
     }, [connectorData, selectedIntegration, prefillAccount]);
 
+    const isOAuthFlow = useMemo(
+        () =>
+            authConfig?.type === 'oauth2' &&
+            ('grantType' in authConfig && authConfig.grantType !== 'authorization_code'
+                ? false
+                : true),
+        [authConfig],
+    );
+
     const [isFormValid, setIsFormValid] = useState(true);
 
     const startPolling = useCallback(
@@ -584,11 +593,7 @@ export const useIntegrationPicker = ({
                 editing: !!prefillAccount,
             });
 
-            const shouldRedirectForOAuth =
-                authConfig?.type === 'oauth2' &&
-                ('grantType' in authConfig && authConfig.grantType !== 'authorization_code'
-                    ? false
-                    : true);
+            const shouldRedirectForOAuth = isOAuthFlow;
 
             if (debugRef.current) {
                 console.debug('[hub] handleConnect', {
@@ -732,7 +737,7 @@ export const useIntegrationPicker = ({
         prefillAccount,
         fields,
         accountId,
-        authConfig,
+        isOAuthFlow,
         closeOAuthPopup,
         startPolling,
         startPopupWatcher,
@@ -823,6 +828,7 @@ export const useIntegrationPicker = ({
         notices,
         guide,
         linkedAtSignIn,
+        isOAuthFlow,
 
         // State
         formData,

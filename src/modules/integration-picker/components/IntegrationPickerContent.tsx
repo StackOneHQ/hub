@@ -36,6 +36,7 @@ interface IntegrationPickerContentProps {
     requirements?: SupportRequirements | null;
     guideUrl?: string | null;
     linkedAtSignIn?: boolean;
+    isOAuthFlow?: boolean;
     selectedCategory: string | null;
     search: string;
     listScrollTop: number | undefined;
@@ -66,6 +67,7 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
     requirements,
     guideUrl,
     linkedAtSignIn,
+    isOAuthFlow,
     selectedCategory,
     search,
     listScrollTop,
@@ -143,6 +145,7 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
                 requirements={requirements}
                 guideUrl={guideUrl}
                 linkedAtSignIn={linkedAtSignIn}
+                isOAuthFlow={isOAuthFlow}
                 error={connectionState.error}
                 onChange={onChange}
                 onValidationChange={onValidationChange}

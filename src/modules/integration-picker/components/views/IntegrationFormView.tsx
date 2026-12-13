@@ -8,6 +8,7 @@ interface IntegrationFormViewProps {
     requirements?: SupportRequirements | null;
     guideUrl?: string | null;
     linkedAtSignIn?: boolean;
+    isOAuthFlow?: boolean;
     error?: {
         message: string;
         provider_response: string;
@@ -26,6 +27,7 @@ export const IntegrationFormView: React.FC<IntegrationFormViewProps> = ({
     requirements,
     guideUrl,
     linkedAtSignIn,
+    isOAuthFlow,
     error,
     onChange,
     onValidationChange,
@@ -41,6 +43,7 @@ export const IntegrationFormView: React.FC<IntegrationFormViewProps> = ({
             requirements={requirements}
             guideUrl={guideUrl}
             linkedAtSignIn={linkedAtSignIn}
+            isOAuthFlow={isOAuthFlow}
             error={error}
             onChange={onChange}
             onValidationChange={onValidationChange}

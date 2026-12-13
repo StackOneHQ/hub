@@ -5,6 +5,8 @@ import type { SupportRequirements } from '../types';
 
 const COPY_RESET_MS = 2000;
 
+type CopyStatus = 'idle' | 'copied' | 'error';
+
 const CHIP_STYLES = `
 .s1-req-wrap {
     width: 100%;
@@ -217,9 +219,14 @@ const POPOVER_STYLES = `
 .s1-req-copy-btn:hover {
     opacity: 0.9;
 }
-.s1-req-copy-btn[data-copied="true"] {
+.s1-req-copy-btn[data-copy-state="copied"] {
     background: rgb(2, 122, 66);
     border-color: rgb(2, 122, 66);
+    color: rgb(255, 255, 255);
+}
+.s1-req-copy-btn[data-copy-state="error"] {
+    background: rgb(180, 35, 24);
+    border-color: rgb(180, 35, 24);
     color: rgb(255, 255, 255);
 }
 .s1-req-guide-link {
@@ -263,6 +270,7 @@ export interface AuthRequirementsCalloutProps {
     requirements?: SupportRequirements | null;
     integrationName?: string;
     hasFields?: boolean;
+    isOAuthFlow?: boolean;
     guideUrl?: string | null;
 }
 
@@ -290,15 +298,19 @@ export const safeHttpsUrl = (url?: string | null): string | null => {
 export const buildAdminHandoffMessage = ({
     config,
     integrationName,
+    isOAuthFlow = true,
     guideUrl,
 }: {
     config: string;
     integrationName?: string;
+    isOAuthFlow?: boolean;
     guideUrl?: string | null;
 }): string => {
     const provider = typeof integrationName === 'string' ? integrationName.trim() : '';
     const subject = provider ? `our ${provider} account` : 'this account';
-    const base = `Hi! Could you help connect ${subject}? It requires ${config} access to approve permissions.`;
+    const base = isOAuthFlow
+        ? `Hi! Could you help connect ${subject}? It requires: ${config}.`
+        : `Hi! Could you help connect ${subject}? Setting up the credentials requires: ${config}.`;
     return guideUrl ? `${base} Setup guide: ${guideUrl}` : base;
 };
 
@@ -343,10 +355,56 @@ const copyToClipboard = async (text: string): Promise<boolean> => {
     return false;
 };
 
+const buildStep1Note = (isOAuthFlow: boolean, provider: string): string => {
+    if (isOAuthFlow) {
+        return 'Accounts without this access may be blocked during sign-in or fail to connect.';
+    }
+    return provider
+        ? `You need this access in ${provider} to create or enter valid credentials.`
+        : 'You need this access to create or enter valid credentials.';
+};
+
+const buildStep2Note = (isOAuthFlow: boolean, hasFields: boolean, provider: string): string => {
+    if (!isOAuthFlow) {
+        return 'Enter the credentials below and click Connect.';
+    }
+    if (hasFields) {
+        return provider
+            ? `Enter the fields below, then click Connect to sign in to ${provider} and approve access.`
+            : 'Enter the fields below, then click Connect to sign in and approve access.';
+    }
+    return provider
+        ? `Click Connect to sign in to ${provider} and approve access in a popup.`
+        : 'Click Connect to sign in and approve access in a popup.';
+};
+
+const copyButtonText = (copyStatus: CopyStatus): string => {
+    switch (copyStatus) {
+        case 'copied':
+            return 'Copied!';
+        case 'error':
+            return "Couldn't copy";
+        default:
+            return 'Copy request message';
+    }
+};
+
+const copyLiveAnnouncement = (copyStatus: CopyStatus): string => {
+    switch (copyStatus) {
+        case 'copied':
+            return 'Request message copied to clipboard.';
+        case 'error':
+            return 'Could not copy request message.';
+        default:
+            return '';
+    }
+};
+
 export const AuthRequirementsCallout: React.FC<AuthRequirementsCalloutProps> = ({
     requirements,
     integrationName,
     hasFields = false,
+    isOAuthFlow = true,
     guideUrl,
 }) => {
     const config = trimmedConfigRequirement(requirements);
@@ -354,14 +412,14 @@ export const AuthRequirementsCallout: React.FC<AuthRequirementsCalloutProps> = (
     const provider = typeof integrationName === 'string' ? integrationName.trim() : '';
 
     const [isOpen, setIsOpen] = useState(false);
-    const [copied, setCopied] = useState(false);
+    const [copyStatus, setCopyStatus] = useState<CopyStatus>('idle');
 
     const copyResetTimerRef = useRef<number | null>(null);
     const isMountedRef = useRef(false);
     const isOpenRef = useRef(isOpen);
     isOpenRef.current = isOpen;
 
-    const contextKey = `${config}\0${provider}\0${String(hasFields)}\0${safeGuideUrl ?? ''}`;
+    const contextKey = `${config}\0${provider}\0${String(hasFields)}\0${String(isOAuthFlow)}\0${safeGuideUrl ?? ''}`;
     const prevContextKeyRef = useRef(contextKey);
     const contextKeyRef = useRef(contextKey);
     contextKeyRef.current = contextKey;
@@ -387,7 +445,7 @@ export const AuthRequirementsCallout: React.FC<AuthRequirementsCalloutProps> = (
         if (prevContextKeyRef.current !== contextKey) {
             prevContextKeyRef.current = contextKey;
             setIsOpen(false);
-            setCopied(false);
+            setCopyStatus('idle');
             clearCopyTimer();
         }
     }, [contextKey, clearCopyTimer]);
@@ -396,22 +454,19 @@ export const AuthRequirementsCallout: React.FC<AuthRequirementsCalloutProps> = (
         return null;
     }
 
-    const nextStepText = hasFields
-        ? 'Enter the fields below, then sign in to approve access.'
-        : provider
-          ? `Sign in to ${provider} and approve permissions in a popup.`
-          : 'Sign in and approve permissions in a popup.';
+    const step1Note = buildStep1Note(isOAuthFlow, provider);
+    const nextStepText = buildStep2Note(isOAuthFlow, hasFields, provider);
 
     const handleCopy = async () => {
         const copyContextKey = contextKey;
         const message = buildAdminHandoffMessage({
             config,
             integrationName: provider,
+            isOAuthFlow,
             guideUrl: safeGuideUrl,
         });
         const didCopy = await copyToClipboard(message);
         if (
-            !didCopy ||
             !isMountedRef.current ||
             !isOpenRef.current ||
             contextKeyRef.current !== copyContextKey
@@ -419,13 +474,13 @@ export const AuthRequirementsCallout: React.FC<AuthRequirementsCalloutProps> = (
             return;
         }
         clearCopyTimer();
-        setCopied(true);
+        setCopyStatus(didCopy ? 'copied' : 'error');
         if (typeof window !== 'undefined') {
             copyResetTimerRef.current = window.setTimeout(() => {
                 if (!isMountedRef.current) {
                     return;
                 }
-                setCopied(false);
+                setCopyStatus('idle');
                 copyResetTimerRef.current = null;
             }, COPY_RESET_MS);
         }
@@ -455,7 +510,7 @@ export const AuthRequirementsCallout: React.FC<AuthRequirementsCalloutProps> = (
                         <button
                             type="button"
                             className="s1-req-help-btn"
-                            aria-label="About role requirements"
+                            aria-label="About access requirements"
                         >
                             ?
                         </button>
@@ -483,11 +538,9 @@ export const AuthRequirementsCallout: React.FC<AuthRequirementsCalloutProps> = (
                                     1
                                 </span>
                                 <div className="s1-req-step-content">
-                                    <div className="s1-req-kicker">Required role</div>
+                                    <div className="s1-req-kicker">Required access</div>
                                     <div className="s1-req-step-role">{config}</div>
-                                    <div className="s1-req-step-note">
-                                        Non-admin accounts are blocked during sign-in.
-                                    </div>
+                                    <div className="s1-req-step-note">{step1Note}</div>
                                 </div>
                             </div>
 
@@ -504,17 +557,21 @@ export const AuthRequirementsCallout: React.FC<AuthRequirementsCalloutProps> = (
 
                         <div className="s1-req-handoff">
                             <div className="s1-req-handoff-label">
-                                Not an admin? Ask someone who is
+                                Don&apos;t have this access? Ask someone who does
                             </div>
                             <div className="s1-req-actions">
                                 <button
                                     type="button"
                                     className="s1-req-copy-btn"
-                                    data-copied={copied ? 'true' : 'false'}
+                                    data-copy-state={copyStatus}
                                     onClick={handleCopy}
                                 >
-                                    {copied ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
-                                    <span>{copied ? 'Copied!' : 'Copy message for admin'}</span>
+                                    {copyStatus === 'copied' ? (
+                                        <CheckIcon size={13} />
+                                    ) : (
+                                        <CopyIcon size={13} />
+                                    )}
+                                    <span>{copyButtonText(copyStatus)}</span>
                                 </button>
                                 {safeGuideUrl && (
                                     <a
@@ -529,7 +586,7 @@ export const AuthRequirementsCallout: React.FC<AuthRequirementsCalloutProps> = (
                                 )}
                             </div>
                             <span className="s1-req-sr-only" aria-live="polite">
-                                {copied ? 'Admin message copied to clipboard.' : ''}
+                                {copyLiveAnnouncement(copyStatus)}
                             </span>
                         </div>
                     </div>
