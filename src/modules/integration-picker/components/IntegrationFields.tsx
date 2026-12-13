@@ -232,7 +232,7 @@ interface IntegrationFieldsProps {
     requirements?: SupportRequirements | null;
     guideUrl?: string | null;
     linkedAtSignIn?: boolean;
-    isOAuthFlow?: boolean;
+    isOAuthFlow: boolean;
     error?: {
         message: string;
         provider_response: string;
@@ -252,7 +252,7 @@ const NoFieldsView: React.FC<{
     requirements?: SupportRequirements | null;
     guideUrl?: string | null;
     linkedAtSignIn?: boolean;
-    isOAuthFlow?: boolean;
+    isOAuthFlow: boolean;
 }> = ({
     integrationName,
     error,
@@ -260,7 +260,7 @@ const NoFieldsView: React.FC<{
     requirements,
     guideUrl,
     linkedAtSignIn,
-    isOAuthFlow = true,
+    isOAuthFlow,
 }) => {
     const hasConfigRequirement = !linkedAtSignIn && trimmedConfigRequirement(requirements) !== '';
 
@@ -328,7 +328,7 @@ export const IntegrationForm: React.FC<IntegrationFieldsProps> = ({
     requirements,
     guideUrl,
     linkedAtSignIn,
-    isOAuthFlow = true,
+    isOAuthFlow,
     onChange,
     error,
     onValidationChange,

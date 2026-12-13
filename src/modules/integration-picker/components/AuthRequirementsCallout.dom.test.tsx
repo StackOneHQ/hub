@@ -40,7 +40,7 @@ const renderCallout = (
                 requirements={requirements}
                 integrationName={props?.integrationName}
                 hasFields={props?.hasFields}
-                isOAuthFlow={props?.isOAuthFlow}
+                isOAuthFlow={props?.isOAuthFlow ?? true}
                 guideUrl={props?.guideUrl}
             />,
         );
@@ -283,6 +283,16 @@ describe('AuthRequirementsCallout', () => {
         expect(popover()?.textContent).toContain(
             'You need this access to create or enter valid credentials.',
         );
+
+        // Non-OAuth + no fields -> "Click Connect to continue." (no "below")
+        renderCallout(
+            { config: 'Edit Organization permission' },
+            { integrationName: 'Asana', hasFields: false, isOAuthFlow: false },
+        );
+        act(() => helpButton()?.click());
+        const step2Note = popover()?.querySelectorAll('.s1-req-step-note')[1]?.textContent;
+        expect(step2Note).toBe('Click Connect to continue.');
+        expect(step2Note).not.toContain('below');
     });
 
     it('handles Shadow DOM clicks via composedPath without closing on inner clicks and closes on outside mousedown', () => {
@@ -304,6 +314,7 @@ describe('AuthRequirementsCallout', () => {
                         requirements={{ config: ENTRA_CONFIG_ROLE }}
                         integrationName="Microsoft Entra"
                         hasFields={false}
+                        isOAuthFlow={true}
                         guideUrl="https://docs.stackone.com/connectors/microsoftentra"
                     />,
                 );

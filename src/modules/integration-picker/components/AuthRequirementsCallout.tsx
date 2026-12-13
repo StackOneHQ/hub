@@ -270,7 +270,7 @@ export interface AuthRequirementsCalloutProps {
     requirements?: SupportRequirements | null;
     integrationName?: string;
     hasFields?: boolean;
-    isOAuthFlow?: boolean;
+    isOAuthFlow: boolean;
     guideUrl?: string | null;
 }
 
@@ -298,12 +298,12 @@ export const safeHttpsUrl = (url?: string | null): string | null => {
 export const buildAdminHandoffMessage = ({
     config,
     integrationName,
-    isOAuthFlow = true,
+    isOAuthFlow,
     guideUrl,
 }: {
     config: string;
     integrationName?: string;
-    isOAuthFlow?: boolean;
+    isOAuthFlow: boolean;
     guideUrl?: string | null;
 }): string => {
     const provider = typeof integrationName === 'string' ? integrationName.trim() : '';
@@ -366,7 +366,9 @@ const buildStep1Note = (isOAuthFlow: boolean, provider: string): string => {
 
 const buildStep2Note = (isOAuthFlow: boolean, hasFields: boolean, provider: string): string => {
     if (!isOAuthFlow) {
-        return 'Enter the credentials below and click Connect.';
+        return hasFields
+            ? 'Enter the credentials below and click Connect.'
+            : 'Click Connect to continue.';
     }
     if (hasFields) {
         return provider
@@ -404,7 +406,7 @@ export const AuthRequirementsCallout: React.FC<AuthRequirementsCalloutProps> = (
     requirements,
     integrationName,
     hasFields = false,
-    isOAuthFlow = true,
+    isOAuthFlow,
     guideUrl,
 }) => {
     const config = trimmedConfigRequirement(requirements);

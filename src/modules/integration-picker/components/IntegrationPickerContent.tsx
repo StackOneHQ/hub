@@ -36,7 +36,7 @@ interface IntegrationPickerContentProps {
     requirements?: SupportRequirements | null;
     guideUrl?: string | null;
     linkedAtSignIn?: boolean;
-    isOAuthFlow?: boolean;
+    isOAuthFlow: boolean;
     selectedCategory: string | null;
     search: string;
     listScrollTop: number | undefined;

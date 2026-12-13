@@ -55,7 +55,7 @@ const renderFormView = ({
                 requirements={requirements}
                 guideUrl={guideUrl}
                 linkedAtSignIn={linkedAtSignIn}
-                isOAuthFlow={isOAuthFlow}
+                isOAuthFlow={isOAuthFlow ?? true}
                 onChange={vi.fn()}
                 integrationName={integrationName}
                 connectorKey="microsoftentra"
@@ -142,6 +142,22 @@ describe('IntegrationFormView auth requirements callout', () => {
         expect(popover()?.textContent).toContain(
             'Click Connect to sign in to Google Workspace and approve access in a popup.',
         );
+    });
+
+    it('renders "Click Connect to continue." on fieldless non-OAuth views without "below"', () => {
+        renderFormView({
+            fields: [],
+            integrationName: 'Asana',
+            isOAuthFlow: false,
+            requirements: {
+                config: 'Edit Organization permission',
+            },
+        });
+
+        act(() => helpButton()?.click());
+        const step2Note = popover()?.querySelectorAll('.s1-req-step-note')[1]?.textContent;
+        expect(step2Note).toBe('Click Connect to continue.');
+        expect(step2Note).not.toContain('below');
     });
 
     it('omits auth requirements callout when linkedAtSignIn is true even if requirements.config is set', () => {

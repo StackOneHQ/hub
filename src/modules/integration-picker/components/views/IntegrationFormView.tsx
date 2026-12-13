@@ -8,7 +8,7 @@ interface IntegrationFormViewProps {
     requirements?: SupportRequirements | null;
     guideUrl?: string | null;
     linkedAtSignIn?: boolean;
-    isOAuthFlow?: boolean;
+    isOAuthFlow: boolean;
     error?: {
         message: string;
         provider_response: string;
