@@ -63,6 +63,7 @@ const legacyConfig: LegacyConnectorConfig = {
 const api = vi.hoisted(() => ({
     config: null as unknown,
     account: null as unknown,
+    updateAccount: vi.fn(async () => ({ id: 'acc-1' })),
 }));
 
 vi.mock('./queries', () => ({
@@ -74,7 +75,7 @@ vi.mock('./queries', () => ({
     getConnectorProfiles: async () => ({ profiles: [] }),
     getAccountData: async () => api.account,
     connectAccount: vi.fn(),
-    updateAccount: vi.fn(),
+    updateAccount: api.updateAccount,
     createConnectionAttempt: vi.fn(),
     pollConnectionAttempt: vi.fn(),
     cancelConnectionAttempt: vi.fn(),
@@ -134,6 +135,7 @@ beforeEach(() => {
 afterEach(() => {
     act(() => root.unmount());
     container.remove();
+    vi.clearAllMocks();
 });
 
 describe.each([
@@ -169,6 +171,20 @@ describe.each([
 
         expect(shown('page_size')).toBe('100');
         expect(shown('region')).toBe('eu');
+    });
+
+    it('saves an untouched edit without replacing the stored 0 or empty value', async () => {
+        await editAccount({ page_size: 0, region: '', tenant: 'acme' });
+
+        const connect = Array.from(container.querySelectorAll('button')).find(
+            (element) => element.textContent?.trim() === 'Connect',
+        );
+        act(() => connect?.click());
+        await settle();
+
+        expect(api.updateAccount).toHaveBeenCalledWith(
+            expect.objectContaining({ credentials: { page_size: '0', tenant: 'acme' } }),
+        );
     });
 
     it('shows the connector default for a stored null', async () => {
