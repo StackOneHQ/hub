@@ -61,11 +61,21 @@ describe('prefillField', () => {
         ['computed', { computed: true }],
         ['hidden', { display: false }],
     ])(
-        'keeps the connector default over a stored empty value on a %s field',
+        'keeps the connector default over a stored empty value on a required %s field',
         (_kind, overrides) => {
-            expect(prefilled(field(overrides), account({ region: '' }))).toBe('eu');
+            expect(
+                prefilled(field({ ...overrides, required: true }), account({ region: '' })),
+            ).toBe('eu');
         },
     );
+
+    it.each([
+        ['read-only', { readOnly: true }],
+        ['computed', { computed: true }],
+        ['hidden', { display: false }],
+    ])('shows a stored empty value on an optional %s field', (_kind, overrides) => {
+        expect(prefilled(field(overrides), account({ region: '' }))).toBe('');
+    });
 
     it('shows a stored 0 on a read-only field', () => {
         expect(

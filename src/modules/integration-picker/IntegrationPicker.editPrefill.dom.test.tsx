@@ -193,3 +193,34 @@ describe.each([
         expect(shown('region')).toBe('eu');
     });
 });
+
+describe('Editing an account whose fields the user cannot change', () => {
+    beforeEach(() => {
+        api.config = {
+            ...falconConfig,
+            configFields: [
+                { ...field('webhook', 'text', 'https://hooks.test/default'), readOnly: true },
+                { ...field('scope', 'text', 'all'), readOnly: true, required: true },
+                { ...field('api_version', 'text', 'v2'), display: false },
+                { ...field('region_code', 'text', 'eu-1'), display: false, required: true },
+            ],
+        };
+    });
+
+    it('saves an untouched edit, keeping a stored empty value except where the field is required', async () => {
+        await editAccount({ webhook: '', scope: '', api_version: '', region_code: '' });
+
+        expect(shown('webhook')).toBe('');
+        expect(shown('scope')).toBe('all');
+
+        const connect = Array.from(container.querySelectorAll('button')).find(
+            (element) => element.textContent?.trim() === 'Connect',
+        );
+        act(() => connect?.click());
+        await settle();
+
+        expect(api.updateAccount).toHaveBeenCalledWith(
+            expect.objectContaining({ credentials: { scope: 'all', region_code: 'eu-1' } }),
+        );
+    });
+});

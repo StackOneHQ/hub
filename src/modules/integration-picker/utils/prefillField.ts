@@ -1,17 +1,15 @@
 import type { AccountData, ConnectorConfigField } from '../types';
+import { isSecretField } from './credentialsPayload';
 
 const EXTERNAL_TRIGGER_TOKEN_KEY = 'external-trigger-token';
-
-const isSecretField = (field: ConnectorConfigField) =>
-    field.secret !== false || field.type === 'password';
 
 const userCanEdit = (field: ConnectorConfigField) =>
     field.readOnly !== true && field.computed !== true && field.display !== false;
 
 /**
  * A stored 0 or empty value is the account's own value, so it wins over the connector default.
- * Only a field the user can see and edit shows a stored empty value: a read-only one would fail
- * its forced `required` check with no way to fix it, and a hidden one never showed it anyway.
+ * The exception is a required field the user cannot see or edit: an empty one would fail
+ * validation with no way to fix it, so it keeps the default.
  */
 const storedOrDefault = (
     field: ConnectorConfigField,
@@ -20,7 +18,7 @@ const storedOrDefault = (
     if (storedValue === undefined || storedValue === null) {
         return field.value;
     }
-    if (storedValue === '' && !userCanEdit(field)) {
+    if (storedValue === '' && field.required && !userCanEdit(field)) {
         return field.value;
     }
     return storedValue;
