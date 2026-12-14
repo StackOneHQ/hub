@@ -274,19 +274,10 @@ export const useIntegrationPicker = ({
                         };
                     }
 
-                    const prefilledValue = setupValue !== undefined ? setupValue : field.value;
-
-                    if (!prefilledValue) {
-                        return {
-                            ...field,
-                            key: field.key,
-                        };
-                    }
-
                     return {
                         ...field,
                         key: field.key,
-                        value: prefilledValue,
+                        value: setupValue ?? field.value,
                     };
                 })
                 .filter((value) => value != null);
@@ -345,19 +336,10 @@ export const useIntegrationPicker = ({
                     };
                 }
 
-                const prefilledValue = setupValue !== undefined ? setupValue : field.value;
-
-                if (!prefilledValue) {
-                    return {
-                        ...field,
-                        key: field.key,
-                    };
-                }
-
                 return {
                     ...field,
                     key: field.key,
-                    value: prefilledValue,
+                    value: setupValue ?? field.value,
                 };
             })
             .filter((value) => value != null);
