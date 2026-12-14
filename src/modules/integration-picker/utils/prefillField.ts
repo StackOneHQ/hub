@@ -8,8 +8,8 @@ const userCanEdit = (field: ConnectorConfigField) =>
 
 /**
  * A stored 0 or empty value is the account's own value, so it wins over the connector default.
- * The exception is a required field the user cannot see or edit: an empty one would fail
- * validation with no way to fix it, so it keeps the default.
+ * A field the user cannot see or edit keeps the connector's value over a stored empty one, as
+ * before: a read-only value such as a webhook URL stays copyable, and a required one stays valid.
  */
 const storedOrDefault = (
     field: ConnectorConfigField,
@@ -18,7 +18,7 @@ const storedOrDefault = (
     if (storedValue === undefined || storedValue === null) {
         return field.value;
     }
-    if (storedValue === '' && field.required && !userCanEdit(field)) {
+    if (storedValue === '' && !userCanEdit(field)) {
         return field.value;
     }
     return storedValue;

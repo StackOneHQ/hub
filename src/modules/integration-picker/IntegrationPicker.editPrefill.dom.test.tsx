@@ -207,10 +207,10 @@ describe('Editing an account whose fields the user cannot change', () => {
         };
     });
 
-    it('saves an untouched edit, keeping a stored empty value except where the field is required', async () => {
+    it('shows and saves the connector value over a stored empty value', async () => {
         await editAccount({ webhook: '', scope: '', api_version: '', region_code: '' });
 
-        expect(shown('webhook')).toBe('');
+        expect(shown('webhook')).toBe('https://hooks.test/default');
         expect(shown('scope')).toBe('all');
 
         const connect = Array.from(container.querySelectorAll('button')).find(
@@ -220,7 +220,14 @@ describe('Editing an account whose fields the user cannot change', () => {
         await settle();
 
         expect(api.updateAccount).toHaveBeenCalledWith(
-            expect.objectContaining({ credentials: { scope: 'all', region_code: 'eu-1' } }),
+            expect.objectContaining({
+                credentials: {
+                    webhook: 'https://hooks.test/default',
+                    scope: 'all',
+                    api_version: 'v2',
+                    region_code: 'eu-1',
+                },
+            }),
         );
     });
 });
