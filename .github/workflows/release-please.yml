@@ -4,34 +4,47 @@ on:
       - main
 
 name: release-please
+
+permissions: {}
+
 jobs:
   release-please:
     runs-on: ubuntu-latest
+    outputs:
+      released: ${{ steps.release.outputs.releases_created }}
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
     steps:
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         id: release
         with:
-          token: ${{ secrets.REPO_GH_PAT }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
+  publish:
+    needs: release-please
+    if: needs.release-please.outputs.released == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
       - name: Checkout Repository
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        if: steps.release.outputs.paths_released != '[]'
+        with:
+          persist-credentials: false
       - name: Setup Node
         uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
-        if: steps.release.outputs.paths_released != '[]'
         with:
           node-version-file: package.json
           registry-url: 'https://registry.npmjs.org'
       - name: Build
-        if: steps.release.outputs.paths_released != '[]'
         run: |
           npm install
           npm run build
           npm run verify:build
       - name: Publish
-        if: steps.release.outputs.paths_released != '[]'
         run: |
           npm run publish-release
         env:
