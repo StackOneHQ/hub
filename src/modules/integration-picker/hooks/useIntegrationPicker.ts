@@ -21,6 +21,7 @@ import {
 } from '../types';
 import { buildCredentialsPayload, withoutClearedFields } from '../utils/credentialsPayload';
 import { buildOAuthPopupUrl } from '../utils/oauthPopupUrl';
+import { prefillField } from '../utils/prefillField';
 import { describeConnectError, errorStatus } from '../utils/requestErrors';
 
 // Shared retry configuration for queries
@@ -246,41 +247,7 @@ export const useIntegrationPicker = ({
         if (isFalconConnectorConfig(connectorData.config)) {
             const fieldsWithPrefilledValues: ConnectorConfigField[] = (
                 connectorData.config.configFields ?? []
-            )
-                .map((field) => {
-                    const setupValue = prefillAccount?.setupInformation?.[field.key];
-
-                    if (field.key === 'external-trigger-token') {
-                        return {
-                            ...field,
-                            key: field.key,
-                            value: hubData?.external_trigger_token,
-                        };
-                    }
-
-                    if (prefillAccount && (field.secret !== false || field.type === 'password')) {
-                        const secretValue = prefillAccount.secrets?.[field.key];
-                        if (secretValue) {
-                            return {
-                                ...field,
-                                key: field.key,
-                                value: secretValue,
-                            };
-                        }
-                        return {
-                            ...field,
-                            key: field.key,
-                            value: '',
-                        };
-                    }
-
-                    return {
-                        ...field,
-                        key: field.key,
-                        value: setupValue ?? field.value,
-                    };
-                })
-                .filter((value) => value != null);
+            ).map((field) => prefillField(field, prefillAccount, hubData?.external_trigger_token));
 
             return {
                 fields: linkedAtSignIn ? [] : fieldsWithPrefilledValues,
@@ -308,41 +275,9 @@ export const useIntegrationPicker = ({
 
         const baseFields = authConfigForEnvironment?.fields || [];
 
-        const fieldsWithPrefilledValues: ConnectorConfigField[] = baseFields
-            .map((field) => {
-                const setupValue = prefillAccount?.setupInformation?.[field.key];
-
-                if (field.key === 'external-trigger-token') {
-                    return {
-                        ...field,
-                        key: field.key,
-                        value: hubData?.external_trigger_token,
-                    };
-                }
-
-                if (prefillAccount && (field.secret !== false || field.type === 'password')) {
-                    const secretValue = prefillAccount.secrets?.[field.key];
-                    if (secretValue) {
-                        return {
-                            ...field,
-                            key: field.key,
-                            value: secretValue,
-                        };
-                    }
-                    return {
-                        ...field,
-                        key: field.key,
-                        value: '',
-                    };
-                }
-
-                return {
-                    ...field,
-                    key: field.key,
-                    value: setupValue ?? field.value,
-                };
-            })
-            .filter((value) => value != null);
+        const fieldsWithPrefilledValues: ConnectorConfigField[] = baseFields.map((field) =>
+            prefillField(field, prefillAccount, hubData?.external_trigger_token),
+        );
 
         return {
             fields: fieldsWithPrefilledValues,
