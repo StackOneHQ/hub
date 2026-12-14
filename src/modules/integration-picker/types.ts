@@ -179,7 +179,7 @@ export function isLinkedAtSignIn(config: ConnectorConfig | null | undefined): bo
 export interface AccountData {
     secureId: string;
     provider: string;
-    setupInformation: Record<string, string>;
+    setupInformation: Record<string, string | number | null>;
     secrets?: Record<string, string>;
     version: string;
     authConfigKey?: string;
