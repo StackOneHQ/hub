@@ -1,6 +1,5 @@
 import { Flex, FlexAlign, FlexDirection, FlexJustify } from '@stackone/malachite';
-import { ConnectorConfig, ConnectorProfile, HubData } from '../types';
-import { profileOptions } from '../utils/profileOptions';
+import { ConnectorConfig, HubData } from '../types';
 import CardTitle from './cardTitle';
 import { HeaderCloseButton } from './headerCloseButton';
 import { IntegrationListHeader } from './views/IntegrationListView';
@@ -19,9 +18,6 @@ interface IntegrationPickerTitleProps {
     search: string;
     onSearchChange: (search: string) => void;
     hideBackButton?: boolean;
-    profiles?: ConnectorProfile[];
-    selectedProfileId?: string;
-    onProfileChange?: (integrationId: string) => void;
     showConnectionGuideLink?: boolean;
 }
 
@@ -39,9 +35,6 @@ export const IntegrationPickerTitle: React.FC<IntegrationPickerTitleProps> = ({
     search,
     onSearchChange,
     hideBackButton,
-    profiles,
-    selectedProfileId,
-    onProfileChange,
     showConnectionGuideLink,
 }) => {
     const loneClose = onClose ? (
@@ -65,9 +58,6 @@ export const IntegrationPickerTitle: React.FC<IntegrationPickerTitleProps> = ({
                 onBack={accountData || hideBackButton ? undefined : onBack}
                 onClose={onClose}
                 guide={guide}
-                profileOptions={profileOptions(profiles)}
-                selectedProfileId={selectedProfileId}
-                onProfileChange={onProfileChange}
                 showConnectionGuideLink={showConnectionGuideLink}
             />
         );
