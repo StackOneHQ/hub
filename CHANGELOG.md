@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.0](https://github.com/StackOneHQ/hub/compare/hub-v1.16.1...hub-v1.17.0) (2026-12-17)
+
+
+### Features
+
+* **ENG-4906:** display account linking admin requirement callout in Connect Hub ([#271](https://github.com/StackOneHQ/hub/issues/271)) ([322b077](https://github.com/StackOneHQ/hub/commit/322b0775ead99982747a91be94ac0cfb6872379a))
+
 ## [1.16.1](https://github.com/StackOneHQ/hub/compare/hub-v1.16.0...hub-v1.16.1) (2026-12-14)
 
 
