@@ -11,7 +11,7 @@ export type BuiltCredentialsPayload = CredentialsPayload & { readonly [builtPayl
 export const shownFieldValue = (field: ConnectorConfigField): string =>
     field.value === undefined ? '' : field.value.toString();
 
-const isSecretField = (field: ConnectorConfigField) =>
+export const isSecretField = (field: ConnectorConfigField) =>
     field.secret !== false || field.type === 'password';
 
 const untouchedSecretKeys = (

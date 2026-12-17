@@ -1,11 +1,14 @@
 import React from 'react';
-import { AuthenticationNotice, ConnectorConfigField } from '../../types';
+import { AuthenticationNotice, ConnectorConfigField, SupportRequirements } from '../../types';
 import { IntegrationForm } from '../IntegrationFields';
 
 interface IntegrationFormViewProps {
     fields: ConnectorConfigField[];
     notices?: AuthenticationNotice[];
+    requirements?: SupportRequirements | null;
+    guideUrl?: string | null;
     linkedAtSignIn?: boolean;
+    isOAuthFlow: boolean;
     error?: {
         message: string;
         provider_response: string;
@@ -21,7 +24,10 @@ interface IntegrationFormViewProps {
 export const IntegrationFormView: React.FC<IntegrationFormViewProps> = ({
     fields,
     notices,
+    requirements,
+    guideUrl,
     linkedAtSignIn,
+    isOAuthFlow,
     error,
     onChange,
     onValidationChange,
@@ -34,7 +40,10 @@ export const IntegrationFormView: React.FC<IntegrationFormViewProps> = ({
         <IntegrationForm
             fields={fields}
             notices={notices}
+            requirements={requirements}
+            guideUrl={guideUrl}
             linkedAtSignIn={linkedAtSignIn}
+            isOAuthFlow={isOAuthFlow}
             error={error}
             onChange={onChange}
             onValidationChange={onValidationChange}

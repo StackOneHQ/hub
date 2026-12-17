@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.16.1](https://github.com/StackOneHQ/hub/compare/hub-v1.16.0...hub-v1.16.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** bump next to 16.4.6 in the nextjs sandbox ([#272](https://github.com/StackOneHQ/hub/issues/272)) ([9d2d8e3](https://github.com/StackOneHQ/hub/commit/9d2d8e3803408a9ebf84a7e7f4a6b53f9e25d550))
+* **deps:** bump vite to 6.4.6 in the sandboxes and 8.3.7 for vitest ([#270](https://github.com/StackOneHQ/hub/issues/270)) ([7178198](https://github.com/StackOneHQ/hub/commit/71781988a5e6e5961c60ba1bc532bb963f8b2804))
+* **ENG-4464:** show a stored 0 or empty value on account edit instead of the connector default ([#274](https://github.com/StackOneHQ/hub/issues/274)) ([c5cb921](https://github.com/StackOneHQ/hub/commit/c5cb9213b2f291a7f9b8ba3d89cc92aa4c0b297f))
+
 ## [1.16.0](https://github.com/StackOneHQ/hub/compare/hub-v1.15.2...hub-v1.16.0) (2026-12-07)
 
 

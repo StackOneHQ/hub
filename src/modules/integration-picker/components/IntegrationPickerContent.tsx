@@ -6,6 +6,7 @@ import {
     ConnectorProfile,
     HubData,
     Integration,
+    SupportRequirements,
 } from '../types';
 import { describeLoadError } from '../utils/requestErrors';
 import { ProfilePicker } from './ProfilePicker';
@@ -45,7 +46,10 @@ interface IntegrationPickerContentProps {
     fields: ConnectorConfigField[];
     profiles?: ConnectorProfile[];
     notices?: AuthenticationNotice[];
+    requirements?: SupportRequirements | null;
+    guideUrl?: string | null;
     linkedAtSignIn?: boolean;
+    isOAuthFlow: boolean;
     selectedCategory: string | null;
     search: string;
     listScrollTop: number | undefined;
@@ -75,7 +79,10 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
     fields,
     profiles,
     notices,
+    requirements,
+    guideUrl,
     linkedAtSignIn,
+    isOAuthFlow,
     selectedCategory,
     search,
     listScrollTop,
@@ -158,7 +165,10 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
                         key={selectedIntegration.integration_id}
                         fields={fields}
                         notices={notices}
+                        requirements={requirements}
+                        guideUrl={guideUrl}
                         linkedAtSignIn={linkedAtSignIn}
+                        isOAuthFlow={isOAuthFlow}
                         error={connectionState.error}
                         onChange={onChange}
                         onValidationChange={onValidationChange}
