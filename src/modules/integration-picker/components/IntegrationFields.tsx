@@ -19,7 +19,7 @@ import { useEffect, useMemo } from 'react';
 import { FieldErrors, UseFormSetValue } from 'react-hook-form';
 import { useForm } from 'react-hook-form';
 import useDeepCompareEffect from 'use-deep-compare-effect';
-import { AuthenticationNotice, ConnectorConfigField } from '../types';
+import { AuthenticationNotice, ConnectorConfigField, SupportRequirements } from '../types';
 import { shownFieldValue } from '../utils/credentialsPayload';
 import { partitionNotices } from '../utils/partitionNotices';
 import { formatSecretPlaceholder, isSecretPlaceholder } from '../utils/secretPlaceholder';
@@ -29,6 +29,7 @@ import {
     failsFieldRule,
     resolveFieldRules,
 } from '../utils/zodSchema';
+import { AuthRequirementsCallout, trimmedConfigRequirement } from './AuthRequirementsCallout';
 
 const isInputField = (type: string | undefined): type is 'text' | 'number' | 'password' => {
     return type === 'text' || type === 'number' || type === 'password';
@@ -228,7 +229,10 @@ const ErrorBlock = ({ error }: { error?: { message: string; provider_response: s
 interface IntegrationFieldsProps {
     fields: Array<ConnectorConfigField>;
     notices?: Array<AuthenticationNotice>;
+    requirements?: SupportRequirements | null;
+    guideUrl?: string | null;
     linkedAtSignIn?: boolean;
+    isOAuthFlow: boolean;
     error?: {
         message: string;
         provider_response: string;
@@ -245,24 +249,55 @@ const NoFieldsView: React.FC<{
     integrationName: string;
     error?: { message: string; provider_response: string };
     notices?: AuthenticationNotice[];
+    requirements?: SupportRequirements | null;
+    guideUrl?: string | null;
     linkedAtSignIn?: boolean;
-}> = ({ integrationName, error, notices = [], linkedAtSignIn }) => {
+    isOAuthFlow: boolean;
+}> = ({
+    integrationName,
+    error,
+    notices = [],
+    requirements,
+    guideUrl,
+    linkedAtSignIn,
+    isOAuthFlow,
+}) => {
+    const hasConfigRequirement = !linkedAtSignIn && trimmedConfigRequirement(requirements) !== '';
+
     // No fields for a notice to sit above or below, so position is irrelevant here —
     // render every notice together rather than orphaning bottom ones under the card.
     return (
         <Padded vertical="large" horizontal="medium" overflow="auto" fullHeight>
-            {error && (
-                <Alert
-                    type="error"
-                    message={error.provider_response?.trim() || error.message}
-                    hasMargin={false}
-                >
-                    <ErrorBlock error={error} />
-                </Alert>
+            {(error || hasConfigRequirement || notices.length > 0) && (
+                <Spacer direction="vertical" size={8} align="stretch" fullWidth>
+                    {error && (
+                        <Alert
+                            type="error"
+                            message={error.provider_response?.trim() || error.message}
+                            hasMargin={false}
+                        >
+                            <ErrorBlock error={error} />
+                        </Alert>
+                    )}
+                    {!linkedAtSignIn && (
+                        <AuthRequirementsCallout
+                            requirements={requirements}
+                            integrationName={integrationName}
+                            hasFields={false}
+                            guideUrl={guideUrl}
+                            isOAuthFlow={isOAuthFlow}
+                        />
+                    )}
+                    {notices.map((n) => (
+                        <Alert
+                            key={n.key}
+                            type={n.type}
+                            message={n.description}
+                            hasMargin={false}
+                        />
+                    ))}
+                </Spacer>
             )}
-            {notices.map((n) => (
-                <Alert key={n.key} type={n.type} message={n.description} hasMargin={false} />
-            ))}
             {!linkedAtSignIn && (
                 <Flex
                     direction={FlexDirection.Vertical}
@@ -290,7 +325,10 @@ const NoFieldsView: React.FC<{
 export const IntegrationForm: React.FC<IntegrationFieldsProps> = ({
     fields,
     notices = [],
+    requirements,
+    guideUrl,
     linkedAtSignIn,
+    isOAuthFlow,
     onChange,
     error,
     onValidationChange,
@@ -357,19 +395,29 @@ export const IntegrationForm: React.FC<IntegrationFieldsProps> = ({
                 integrationName={integrationName}
                 error={error}
                 notices={notices}
+                requirements={requirements}
+                guideUrl={guideUrl}
                 linkedAtSignIn={linkedAtSignIn}
+                isOAuthFlow={isOAuthFlow}
             />
         );
     }
 
     return (
         <Padded vertical="large" horizontal="medium" overflow="auto">
-            <Spacer direction="vertical" size={8} fullWidth>
+            <Spacer direction="vertical" size={8} align="stretch" fullWidth>
                 {error && (
                     <Alert type="error" message={error.message} hasMargin={false}>
                         <ErrorBlock error={error} />
                     </Alert>
                 )}
+                <AuthRequirementsCallout
+                    requirements={requirements}
+                    integrationName={integrationName}
+                    hasFields={true}
+                    guideUrl={guideUrl}
+                    isOAuthFlow={isOAuthFlow}
+                />
                 <Form>
                     {displayedFields.map((field) => {
                         const key =

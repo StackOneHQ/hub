@@ -255,6 +255,7 @@ export const useIntegrationPicker = ({
                 guide: {
                     supportLink: connectorData.config.support?.link,
                     description: connectorData.config.support?.description ?? '',
+                    requirements: connectorData.config.support?.requirements,
                 },
             };
         }
@@ -279,10 +280,21 @@ export const useIntegrationPicker = ({
             prefillField(field, prefillAccount, hubData?.external_trigger_token),
         );
 
+        const defaultGuide = authConfig?.default?.guide;
+        const envGuide = authConfigForEnvironment?.guide;
+        const guide =
+            envGuide || defaultGuide
+                ? {
+                      supportLink: envGuide?.supportLink ?? defaultGuide?.supportLink,
+                      description: envGuide?.description ?? defaultGuide?.description ?? '',
+                      requirements: envGuide?.requirements ?? defaultGuide?.requirements,
+                  }
+                : undefined;
+
         return {
             fields: fieldsWithPrefilledValues,
             notices: [],
-            guide: authConfigForEnvironment?.guide,
+            guide,
         };
     }, [connectorData, selectedIntegration, prefillAccount, hubData, linkedAtSignIn]);
 
@@ -306,6 +318,15 @@ export const useIntegrationPicker = ({
         }
         return connectorData.config;
     }, [connectorData, selectedIntegration, prefillAccount]);
+
+    const isOAuthFlow = useMemo(
+        () =>
+            authConfig?.type === 'oauth2' &&
+            ('grantType' in authConfig && authConfig.grantType !== 'authorization_code'
+                ? false
+                : true),
+        [authConfig],
+    );
 
     const [isFormValid, setIsFormValid] = useState(true);
 
@@ -489,11 +510,7 @@ export const useIntegrationPicker = ({
                 editing: !!prefillAccount,
             });
 
-            const shouldRedirectForOAuth =
-                authConfig?.type === 'oauth2' &&
-                ('grantType' in authConfig && authConfig.grantType !== 'authorization_code'
-                    ? false
-                    : true);
+            const shouldRedirectForOAuth = isOAuthFlow;
 
             if (debugRef.current) {
                 console.debug('[hub] handleConnect', {
@@ -637,7 +654,7 @@ export const useIntegrationPicker = ({
         prefillAccount,
         fields,
         accountId,
-        authConfig,
+        isOAuthFlow,
         closeOAuthPopup,
         startPolling,
         startPopupWatcher,
@@ -728,6 +745,7 @@ export const useIntegrationPicker = ({
         notices,
         guide,
         linkedAtSignIn,
+        isOAuthFlow,
 
         // State
         formData,

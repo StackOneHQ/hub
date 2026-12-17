@@ -83,6 +83,11 @@ export interface ConnectorConfigField {
     display?: boolean;
 }
 
+export interface SupportRequirements {
+    setup?: string | null;
+    config?: string | null;
+}
+
 export interface LegacyConnectorConfig {
     key: string;
     name: string;
@@ -96,6 +101,7 @@ export interface LegacyConnectorConfig {
                 guide?: {
                     supportLink?: string;
                     description: string;
+                    requirements?: SupportRequirements | null;
                 };
                 type: 'oauth2' | 'oidc' | 'custom';
             };
@@ -150,6 +156,7 @@ export interface FalconConnectorConfig {
     support?: {
         link?: string | null;
         description?: string | null;
+        requirements?: SupportRequirements | null;
     } | null;
 }
 
