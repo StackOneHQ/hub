@@ -10,7 +10,7 @@
     "dependencies": {
         "@hookform/resolvers": "^5.2.2",
         "@stackone/hub": "file:../..",
-        "next": "^16.4.6",
+        "next": "^16.5.2",
         "react": "^19.0.0",
         "react-dom": "^19.0.0",
         "react-hook-form": "7.60.0",
