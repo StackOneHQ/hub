@@ -27,12 +27,14 @@ const config = (name: string, type: FalconConnectorConfig['type']): FalconConnec
 
 const configs: Record<string, FalconConnectorConfig> = {
     'workday-id': config('Workday', 'custom'),
+    'workday-2-id': config('Workday', 'custom'),
     'bamboohr-id': config('BambooHR', 'custom'),
     'slack-id': config('Slack', 'oauth2'),
 };
 
 const api = vi.hoisted(() => ({
     getHubData: vi.fn(),
+    getConnectorProfiles: vi.fn(),
     connectAccount: vi.fn(),
     createConnectionAttempt: vi.fn(),
     pollConnectionAttempt: vi.fn(),
@@ -44,7 +46,6 @@ vi.mock('./queries', () => ({
         config: configs[id],
         hub_settings: { configured_webhook_events: {}, project_settings: {} },
     }),
-    getConnectorProfiles: async () => ({ profiles: [] }),
     getAccountData: async () => null,
     updateAccount: vi.fn(),
     ...api,
@@ -101,6 +102,7 @@ beforeEach(async () => {
     api.getHubData.mockResolvedValue({
         integrations: [integration('Workday'), integration('BambooHR'), integration('Slack')],
     });
+    api.getConnectorProfiles.mockResolvedValue({ profiles: [] });
     api.cancelConnectionAttempt.mockResolvedValue(null);
     api.pollConnectionAttempt.mockResolvedValue(pending);
     popups = [];
@@ -284,7 +286,7 @@ describe('A connect whose wait ended because the connector list failed to refres
 
         expect(popups[0].closed).toBe(true);
         expect(api.cancelConnectionAttempt).toHaveBeenCalledWith('http://hub.test', 't', 'first');
-        expect(container.textContent).not.toContain('Connection Successful');
+        expect(onSuccess).not.toHaveBeenCalled();
     });
 });
 
@@ -308,6 +310,36 @@ describe('A late answer to submitted credentials', () => {
 
         expect(container.textContent).not.toContain('Connection Successful');
         expect(button('Connect')).toBeDefined();
+        expect(onSuccess).toHaveBeenCalledExactlyOnceWith({ id: 'acc-1', provider: 'workday' });
+    });
+
+    it('is reported to the host but not shown on another profile', async () => {
+        const profile = (id: string, name: string) => ({
+            ...integration('Workday'),
+            integration_id: id,
+            profile_name: name,
+            is_default: false,
+            authentication_config_label: null,
+        });
+        api.getConnectorProfiles.mockResolvedValue({
+            profiles: [profile('workday-id', 'Main'), profile('workday-2-id', 'Sandbox')],
+        });
+        const request = await submitWorkdayAndCancel();
+        act(() =>
+            container.querySelector<HTMLButtonElement>('button[aria-label="Profile"]')?.click(),
+        );
+        await wait(0);
+        const option = Array.from(
+            document.querySelectorAll<HTMLButtonElement>('[data-dropdown-option]'),
+        ).find((element) => element.textContent?.includes('Sandbox'));
+        expect(option).toBeDefined();
+        act(() => option?.click());
+        await wait(0);
+
+        request.resolve({ id: 'acc-1' });
+        await wait(0);
+
+        expect(container.textContent).not.toContain('Connection Successful');
         expect(onSuccess).toHaveBeenCalledExactlyOnceWith({ id: 'acc-1', provider: 'workday' });
     });
 

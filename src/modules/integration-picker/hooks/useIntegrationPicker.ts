@@ -245,15 +245,22 @@ export const useIntegrationPicker = ({
 
     const profiles = profilesData?.profiles;
 
+    const resetConnectionState = useCallback(() => {
+        latestConnectRef.current = null;
+        abandonAttempt();
+        setConnectionState({ loading: false, success: false });
+        setEditingSecrets(new Set());
+    }, [abandonAttempt]);
+
     const selectProfile = useCallback(
         (integrationId: string) => {
             const profile = profiles?.find((p) => p.integration_id === integrationId);
             if (profile && profile.integration_id !== selectedIntegration?.integration_id) {
-                setConnectionState({ loading: false, success: false });
+                resetConnectionState();
                 setSelectedIntegration(profile);
             }
         },
-        [profiles, selectedIntegration],
+        [profiles, resetConnectionState, selectedIntegration],
     );
 
     const linkedAtSignIn = isLinkedAtSignIn(connectorData?.config);
@@ -750,13 +757,6 @@ export const useIntegrationPicker = ({
         }
         prevLoadingRef.current = connectionState.loading;
     }, [debug, connectionState]);
-
-    const resetConnectionState = useCallback(() => {
-        latestConnectRef.current = null;
-        abandonAttempt();
-        setConnectionState({ loading: false, success: false });
-        setEditingSecrets(new Set());
-    }, [abandonAttempt]);
 
     const resetAllErrors = useCallback(() => {
         setConnectionState({ loading: false, success: false });
