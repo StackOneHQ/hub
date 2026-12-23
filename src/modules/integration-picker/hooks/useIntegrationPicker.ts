@@ -144,16 +144,19 @@ export const useIntegrationPicker = ({
     // The account exists even when its attempt was abandoned, so the host always hears of it, once,
     // although both the poll loop and the check of a closed popup can see it.
     const handleAuthenticated = useCallback(
-        (attemptId: string, account: { id: string; provider: string }) => {
+        (attemptId: string, id: string, provider: string) => {
             if (reportedAttemptsRef.current.has(attemptId)) return;
             reportedAttemptsRef.current.add(attemptId);
             if (connectionAttemptIdRef.current === attemptId) {
                 closeOAuthPopup();
-                handleSuccess(account);
+                handleSuccess({ id, provider });
             } else {
-                onSuccess?.(account);
+                onSuccess?.({ id, provider });
             }
-            parent.postMessage({ type: EventType.AccountConnected, account }, '*');
+            parent.postMessage(
+                { type: EventType.AccountConnected, account: { id, provider } },
+                '*',
+            );
         },
         [closeOAuthPopup, handleSuccess, onSuccess],
     );
@@ -401,7 +404,7 @@ export const useIntegrationPicker = ({
                 }
 
                 if (result?.status === 'authenticated' && result.account) {
-                    handleAuthenticated(attemptId, { id: result.account.id, provider });
+                    handleAuthenticated(attemptId, result.account.id, provider);
                     return;
                 }
 
@@ -490,7 +493,7 @@ export const useIntegrationPicker = ({
                     if (debugRef.current) {
                         console.debug('[hub] popup closed but auth completed', { attemptId });
                     }
-                    handleAuthenticated(attemptId, { id: final.account.id, provider });
+                    handleAuthenticated(attemptId, final.account.id, provider);
                     return;
                 }
 
