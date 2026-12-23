@@ -82,6 +82,7 @@ export const useIntegrationPicker = ({
     // The press of Connect that the screen belongs to. Answers can arrive after the user cancelled,
     // went back or connected again, so each one checks this before it touches the screen.
     const latestConnectRef = useRef<{ cancelled: boolean } | null>(null);
+    const reportedAttemptsRef = useRef(new Set<string>());
     const [connectionState, setConnectionState] = useState<{
         loading: boolean;
         success: boolean;
@@ -139,6 +140,23 @@ export const useIntegrationPicker = ({
             connectWindow.current = null;
         }
     }, [stopPolling, stopPopupWatcher]);
+
+    // The account exists even when its attempt was abandoned, so the host always hears of it, once,
+    // although both the poll loop and the check of a closed popup can see it.
+    const handleAuthenticated = useCallback(
+        (attemptId: string, account: { id: string; provider: string }) => {
+            if (reportedAttemptsRef.current.has(attemptId)) return;
+            reportedAttemptsRef.current.add(attemptId);
+            if (connectionAttemptIdRef.current === attemptId) {
+                closeOAuthPopup();
+                handleSuccess(account);
+            } else {
+                onSuccess?.(account);
+            }
+            parent.postMessage({ type: EventType.AccountConnected, account }, '*');
+        },
+        [closeOAuthPopup, handleSuccess, onSuccess],
+    );
 
     const abandonAttempt = useCallback(() => {
         const attemptId = connectionAttemptIdRef.current;
@@ -378,6 +396,15 @@ export const useIntegrationPicker = ({
                     () => null,
                 );
 
+                if (debugRef.current && result && result.status !== 'pending') {
+                    console.debug('[hub] poll result', { attemptId, ...result });
+                }
+
+                if (result?.status === 'authenticated' && result.account) {
+                    handleAuthenticated(attemptId, { id: result.account.id, provider });
+                    return;
+                }
+
                 if (connectionAttemptIdRef.current !== attemptId) return;
 
                 if (!result) {
@@ -388,21 +415,7 @@ export const useIntegrationPicker = ({
                     return;
                 }
 
-                if (debugRef.current && result.status !== 'pending') {
-                    console.debug('[hub] poll result', { attemptId, ...result });
-                }
-
-                if (result.status === 'authenticated' && result.account) {
-                    closeOAuthPopup();
-                    handleSuccess({ id: result.account.id, provider });
-                    parent.postMessage(
-                        {
-                            type: EventType.AccountConnected,
-                            account: { id: result.account.id, provider },
-                        },
-                        '*',
-                    );
-                } else if (result.status === 'error') {
+                if (result.status === 'error') {
                     closeOAuthPopup();
                     setConnectionState({
                         loading: false,
@@ -422,7 +435,7 @@ export const useIntegrationPicker = ({
 
             pollingIntervalRef.current = window.setTimeout(poll, 2000);
         },
-        [baseUrl, token, abandonAttempt, closeOAuthPopup, handleSuccess],
+        [baseUrl, token, abandonAttempt, closeOAuthPopup, handleAuthenticated],
     );
 
     const startPopupWatcher = useCallback(
@@ -473,21 +486,11 @@ export const useIntegrationPicker = ({
                     },
                 );
 
-                if (connectionAttemptIdRef.current !== attemptId) return;
-
                 if (final?.status === 'authenticated' && final.account) {
                     if (debugRef.current) {
                         console.debug('[hub] popup closed but auth completed', { attemptId });
                     }
-                    closeOAuthPopup();
-                    handleSuccess({ id: final.account.id, provider });
-                    parent.postMessage(
-                        {
-                            type: EventType.AccountConnected,
-                            account: { id: final.account.id, provider },
-                        },
-                        '*',
-                    );
+                    handleAuthenticated(attemptId, { id: final.account.id, provider });
                     return;
                 }
 
@@ -500,7 +503,7 @@ export const useIntegrationPicker = ({
             };
             popupWatcherRef.current = window.setTimeout(check, 1000);
         },
-        [baseUrl, token, closeOAuthPopup, handleSuccess],
+        [baseUrl, token, handleAuthenticated],
     );
 
     const handleConnect = useCallback(async () => {

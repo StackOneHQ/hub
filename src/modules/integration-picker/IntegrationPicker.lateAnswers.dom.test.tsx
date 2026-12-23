@@ -234,6 +234,43 @@ describe('A late poll answer for a cancelled OAuth attempt', () => {
 
         expect(popups[1].closed).toBe(false);
         expect(container.textContent).toContain('Connecting to Slack');
+        expect(onSuccess).toHaveBeenCalledExactlyOnceWith({ id: 'acc-1', provider: 'slack' });
+    });
+
+    it('is reported to the host when the login completed just before Cancel', async () => {
+        const latePoll = deferred<ReturnType<typeof authenticated>>();
+        api.createConnectionAttempt.mockResolvedValueOnce({ id: 'first' });
+        api.pollConnectionAttempt.mockReturnValueOnce(latePoll.promise);
+        await click('Slack');
+        await click('Connect');
+        await cancel();
+
+        latePoll.resolve(authenticated('acc-1'));
+        await wait(0);
+
+        expect(button('Connect')).toBeDefined();
+        expect(onSuccess).toHaveBeenCalledExactlyOnceWith({ id: 'acc-1', provider: 'slack' });
+    });
+
+    it('is reported once when the poll and the check of the closed window both see it', async () => {
+        const poll = deferred<ReturnType<typeof authenticated>>();
+        const closeCheck = deferred<ReturnType<typeof authenticated>>();
+        api.createConnectionAttempt.mockResolvedValueOnce({ id: 'first' });
+        api.pollConnectionAttempt
+            .mockReturnValueOnce(poll.promise)
+            .mockReturnValueOnce(closeCheck.promise);
+        await click('Slack');
+        await click('Connect');
+        await wait(2500);
+        popups[0].closed = true;
+        await wait(500);
+        expect(api.pollConnectionAttempt).toHaveBeenCalledTimes(2);
+
+        poll.resolve(authenticated('acc-1'));
+        closeCheck.resolve(authenticated('acc-1'));
+        await wait(0);
+
+        expect(onSuccess).toHaveBeenCalledOnce();
     });
 });
 
@@ -271,22 +308,26 @@ describe('A connect whose wait ended because the connector list failed to refres
     });
 
     it('is replaced by the next Connect before that one has an attempt', async () => {
-        const latePoll = deferred<ReturnType<typeof authenticated>>();
+        const latePoll = deferred<typeof cancelled>();
+        const creation = deferred<{ id: string }>();
         api.createConnectionAttempt.mockResolvedValueOnce({ id: 'first' });
         api.pollConnectionAttempt.mockReturnValueOnce(latePoll.promise);
         await click('Slack');
         await click('Connect');
         await wait(2000);
         await failRefresh();
-        api.createConnectionAttempt.mockReturnValueOnce(deferred<{ id: string }>().promise);
+        api.createConnectionAttempt.mockReturnValueOnce(creation.promise);
         await click('Connect');
-
-        latePoll.resolve(authenticated('acc-1'));
-        await wait(0);
 
         expect(popups[0].closed).toBe(true);
         expect(api.cancelConnectionAttempt).toHaveBeenCalledWith('http://hub.test', 't', 'first');
-        expect(onSuccess).not.toHaveBeenCalled();
+
+        latePoll.resolve(cancelled);
+        await wait(0);
+        creation.resolve({ id: 'second' });
+        await wait(0);
+        expect(attemptInUrl(popups[1].url)).toBe('second');
+        expect(popups[1].closed).toBe(false);
     });
 });
 
