@@ -79,6 +79,11 @@ export const useIntegrationPicker = ({
     const pollingIntervalRef = useRef<number | null>(null);
     const popupWatcherRef = useRef<number | null>(null);
     const coopDetectedRef = useRef(false);
+    // The latest press of Connect. Answers can arrive after the user cancelled, went back or
+    // connected again, so each one checks that it still belongs to what is on screen.
+    const latestConnectRef = useRef<{ cancelled: boolean } | null>(null);
+    const selectedIntegrationIdRef = useRef<string | undefined>(undefined);
+    selectedIntegrationIdRef.current = selectedIntegration?.integration_id;
     const [connectionState, setConnectionState] = useState<{
         loading: boolean;
         success: boolean;
@@ -110,6 +115,17 @@ export const useIntegrationPicker = ({
     const debugRef = useRef(debug);
     debugRef.current = debug;
 
+    const cancelAttempt = useCallback(
+        (attemptId: string) => {
+            cancelConnectionAttempt(baseUrl, token, attemptId).catch((error) => {
+                if (debugRef.current) {
+                    console.debug('[hub] cancelConnectionAttempt failed', { attemptId, error });
+                }
+            });
+        },
+        [baseUrl, token],
+    );
+
     const stopPopupWatcher = useCallback(() => {
         if (popupWatcherRef.current !== null) {
             clearTimeout(popupWatcherRef.current);
@@ -128,6 +144,7 @@ export const useIntegrationPicker = ({
 
     useEffect(() => {
         return () => {
+            latestConnectRef.current = null;
             stopPolling();
             stopPopupWatcher();
         };
@@ -342,14 +359,7 @@ export const useIntegrationPicker = ({
                         console.debug('[hub] poll timed out', { attemptId });
                     }
                     closeOAuthPopup();
-                    cancelConnectionAttempt(baseUrl, token, attemptId).catch((error) => {
-                        if (debugRef.current) {
-                            console.debug('[hub] cancelConnectionAttempt failed', {
-                                attemptId,
-                                error,
-                            });
-                        }
-                    });
+                    cancelAttempt(attemptId);
                     setConnectionState({ loading: false, success: false, timedOut: true });
                     return;
                 }
@@ -358,7 +368,7 @@ export const useIntegrationPicker = ({
                     () => null,
                 );
 
-                if (!pollingIntervalRef.current) return;
+                if (connectionAttemptIdRef.current !== attemptId) return;
 
                 if (!result) {
                     if (debugRef.current) {
@@ -402,7 +412,7 @@ export const useIntegrationPicker = ({
 
             pollingIntervalRef.current = window.setTimeout(poll, 2000);
         },
-        [baseUrl, token, closeOAuthPopup, handleSuccess],
+        [baseUrl, token, cancelAttempt, closeOAuthPopup, handleSuccess],
     );
 
     const startPopupWatcher = useCallback(
@@ -453,7 +463,7 @@ export const useIntegrationPicker = ({
                     },
                 );
 
-                if (!pollingIntervalRef.current) return;
+                if (connectionAttemptIdRef.current !== attemptId) return;
 
                 if (final?.status === 'authenticated' && final.account) {
                     if (debugRef.current) {
@@ -502,6 +512,10 @@ export const useIntegrationPicker = ({
 
         setConnectionState({ loading: true, success: false });
 
+        const connect = { cancelled: false };
+        latestConnectRef.current = connect;
+        const isAwaited = () => latestConnectRef.current === connect && !connect.cancelled;
+
         try {
             const credentials = buildCredentialsPayload({
                 formData,
@@ -525,6 +539,12 @@ export const useIntegrationPicker = ({
                     () => null,
                 );
                 const attemptId = attemptResult?.id ?? null;
+
+                if (!isAwaited()) {
+                    if (attemptId) cancelAttempt(attemptId);
+                    return;
+                }
+
                 connectionAttemptIdRef.current = attemptId;
 
                 if (!attemptId) {
@@ -581,14 +601,7 @@ export const useIntegrationPicker = ({
                         console.debug('[hub] popup was blocked by browser');
                     }
                     closeOAuthPopup();
-                    cancelConnectionAttempt(baseUrl, token, attemptId).catch((error) => {
-                        if (debugRef.current) {
-                            console.debug('[hub] cancelConnectionAttempt failed', {
-                                attemptId,
-                                error,
-                            });
-                        }
-                    });
+                    cancelAttempt(attemptId);
                     setConnectionState({
                         loading: false,
                         success: false,
@@ -635,8 +648,18 @@ export const useIntegrationPicker = ({
                 successData = { id: response.id, provider: selectedIntegration.provider };
             }
 
-            handleSuccess(successData);
+            // The account exists even when nobody waits for it any more, so the host always hears
+            // of it. After a cancel, the success screen shows only on the connector it names.
+            const isOnScreen =
+                latestConnectRef.current === connect &&
+                selectedIntegrationIdRef.current === selectedIntegration.integration_id;
+            if (isAwaited() || isOnScreen) {
+                handleSuccess(successData);
+            } else {
+                onSuccess?.(successData);
+            }
         } catch (error) {
+            if (!isAwaited()) return;
             setConnectionState({
                 loading: false,
                 success: false,
@@ -651,10 +674,12 @@ export const useIntegrationPicker = ({
         formData,
         editingSecrets,
         handleSuccess,
+        onSuccess,
         prefillAccount,
         fields,
         accountId,
         isOAuthFlow,
+        cancelAttempt,
         closeOAuthPopup,
         startPolling,
         startPopupWatcher,
@@ -667,16 +692,15 @@ export const useIntegrationPicker = ({
         if (debugRef.current) {
             console.debug('[hub] OAuth cancelled by user', { attemptId });
         }
+        if (latestConnectRef.current) {
+            latestConnectRef.current.cancelled = true;
+        }
         closeOAuthPopup();
         setConnectionState({ loading: false, success: false });
         if (attemptId) {
-            cancelConnectionAttempt(baseUrl, token, attemptId).catch((error) => {
-                if (debugRef.current) {
-                    console.debug('[hub] cancelConnectionAttempt failed', { attemptId, error });
-                }
-            });
+            cancelAttempt(attemptId);
         }
-    }, [baseUrl, token, closeOAuthPopup]);
+    }, [cancelAttempt, closeOAuthPopup]);
 
     const isLoading = isLoadingHubData || isLoadingConnectorData || isLoadingAccountData;
     const hasError = !!(errorHubData || errorConnectorData || errorAccountData);
