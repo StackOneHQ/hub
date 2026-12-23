@@ -32,6 +32,7 @@ const configs: Record<string, FalconConnectorConfig> = {
 };
 
 const api = vi.hoisted(() => ({
+    getHubData: vi.fn(),
     connectAccount: vi.fn(),
     createConnectionAttempt: vi.fn(),
     pollConnectionAttempt: vi.fn(),
@@ -39,9 +40,6 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock('./queries', () => ({
-    getHubData: async () => ({
-        integrations: [integration('Workday'), integration('BambooHR'), integration('Slack')],
-    }),
     getConnectorConfig: async (_baseUrl: string, _token: string, id: string) => ({
         config: configs[id],
         hub_settings: { configured_webhook_events: {}, project_settings: {} },
@@ -69,6 +67,7 @@ const authenticated = (id: string) => ({ status: 'authenticated', account: { id 
 let container: HTMLDivElement;
 let root: Root;
 let popups: Array<{ url: string; closed: boolean; close: () => void; focus: () => void }>;
+let client: QueryClient;
 const onSuccess = vi.fn();
 
 const wait = (ms: number) =>
@@ -99,6 +98,9 @@ const attemptInUrl = (url: string) => new URL(url).searchParams.get('connection_
 beforeEach(async () => {
     vi.useFakeTimers();
     vi.resetAllMocks();
+    api.getHubData.mockResolvedValue({
+        integrations: [integration('Workday'), integration('BambooHR'), integration('Slack')],
+    });
     api.cancelConnectionAttempt.mockResolvedValue(null);
     api.pollConnectionAttempt.mockResolvedValue(pending);
     popups = [];
@@ -118,7 +120,7 @@ beforeEach(async () => {
     container = document.createElement('div');
     document.body.appendChild(container);
     root = createRoot(container);
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     act(() =>
         root.render(
             <QueryClientProvider client={client}>
@@ -233,6 +235,59 @@ describe('A late poll answer for a cancelled OAuth attempt', () => {
     });
 });
 
+describe('A connect whose wait ended because the connector list failed to refresh', () => {
+    const failRefresh = async () => {
+        api.getHubData.mockRejectedValue(new Error('offline'));
+        void client.refetchQueries({ queryKey: ['hubData'] });
+        await wait(10_000);
+    };
+
+    it('is abandoned by Back', async () => {
+        const creation = deferred<{ id: string }>();
+        api.createConnectionAttempt.mockReturnValueOnce(creation.promise);
+        await click('Slack');
+        await click('Connect');
+        await failRefresh();
+        await click('Back');
+
+        creation.resolve({ id: 'first' });
+        await wait(0);
+
+        expect(popups).toEqual([]);
+        expect(api.cancelConnectionAttempt).toHaveBeenCalledWith('http://hub.test', 't', 'first');
+    });
+
+    it('has its login window closed by Back', async () => {
+        api.createConnectionAttempt.mockResolvedValueOnce({ id: 'first' });
+        await click('Slack');
+        await click('Connect');
+        await failRefresh();
+        await click('Back');
+
+        expect(popups[0].closed).toBe(true);
+        expect(api.cancelConnectionAttempt).toHaveBeenCalledWith('http://hub.test', 't', 'first');
+    });
+
+    it('is replaced by the next Connect before that one has an attempt', async () => {
+        const latePoll = deferred<ReturnType<typeof authenticated>>();
+        api.createConnectionAttempt.mockResolvedValueOnce({ id: 'first' });
+        api.pollConnectionAttempt.mockReturnValueOnce(latePoll.promise);
+        await click('Slack');
+        await click('Connect');
+        await wait(2000);
+        await failRefresh();
+        api.createConnectionAttempt.mockReturnValueOnce(deferred<{ id: string }>().promise);
+        await click('Connect');
+
+        latePoll.resolve(authenticated('acc-1'));
+        await wait(0);
+
+        expect(popups[0].closed).toBe(true);
+        expect(api.cancelConnectionAttempt).toHaveBeenCalledWith('http://hub.test', 't', 'first');
+        expect(container.textContent).not.toContain('Connection Successful');
+    });
+});
+
 describe('A late answer to submitted credentials', () => {
     const submitWorkdayAndCancel = async () => {
         const request = deferred<{ id: string }>();
@@ -253,6 +308,16 @@ describe('A late answer to submitted credentials', () => {
 
         expect(container.textContent).not.toContain('Connection Successful');
         expect(button('Connect')).toBeDefined();
+        expect(onSuccess).toHaveBeenCalledExactlyOnceWith({ id: 'acc-1', provider: 'workday' });
+    });
+
+    it('is reported to the host after the hub is gone', async () => {
+        const request = await submitWorkdayAndCancel();
+        act(() => root.render(null));
+
+        request.resolve({ id: 'acc-1' });
+        await wait(0);
+
         expect(onSuccess).toHaveBeenCalledExactlyOnceWith({ id: 'acc-1', provider: 'workday' });
     });
 
