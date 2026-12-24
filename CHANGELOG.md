@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.17.0](https://github.com/StackOneHQ/hub/compare/hub-v1.16.1...hub-v1.17.0) (2026-12-24)
+
+
+### Features
+
+* **ENG-4906:** display account linking admin requirement callout in Connect Hub ([#271](https://github.com/StackOneHQ/hub/issues/271)) ([322b077](https://github.com/StackOneHQ/hub/commit/322b0775ead99982747a91be94ac0cfb6872379a))
+
+
+### Bug Fixes
+
+* **deps:** bump next to 16.5.2 in the nextjs sandbox ([#278](https://github.com/StackOneHQ/hub/issues/278)) ([2b61536](https://github.com/StackOneHQ/hub/commit/2b6153615d9e60df803afe44515af41e314c1c09))
+
 ## [1.16.1](https://github.com/StackOneHQ/hub/compare/hub-v1.16.0...hub-v1.16.1) (2026-12-14)
 
 
