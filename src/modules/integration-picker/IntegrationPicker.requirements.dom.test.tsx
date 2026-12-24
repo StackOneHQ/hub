@@ -343,9 +343,12 @@ describe('IntegrationPicker auth requirements callout', () => {
         expect(container.querySelector('.s1-req-role')?.textContent).toBe(ENTRA_CONFIG_ROLE);
 
         // Open Profile dropdown and switch to the API Key profile (setup-only requirements)
-        const profileTrigger = container.querySelector<HTMLButtonElement>(
-            'button[aria-label="Profile"]',
+        const profileLabel = Array.from(container.querySelectorAll('label')).find(
+            (label) => label.textContent === 'Connection profile',
         );
+        const profileTrigger = profileLabel
+            ? container.querySelector<HTMLButtonElement>(`[id="${profileLabel.htmlFor}"]`)
+            : null;
         expect(profileTrigger).not.toBeNull();
         act(() => profileTrigger?.click());
         await settle();
