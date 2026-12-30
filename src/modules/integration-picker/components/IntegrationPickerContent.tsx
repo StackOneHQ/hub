@@ -3,16 +3,28 @@ import {
     AuthenticationNotice,
     ConnectorConfig,
     ConnectorConfigField,
+    ConnectorProfile,
     HubData,
     Integration,
     SupportRequirements,
 } from '../types';
 import { describeLoadError } from '../utils/requestErrors';
+import { ProfilePicker } from './ProfilePicker';
 import { ErrorView } from './views/ErrorView';
 import { IntegrationFormView } from './views/IntegrationFormView';
 import { IntegrationListView } from './views/IntegrationListView';
 import { LoadingView } from './views/LoadingView';
 import { SuccessView } from './views/SuccessView';
+
+// The picker sits outside the keyed form so a profile switch does not remount it and drop its focus.
+const FORM_LAYOUT_STYLE: React.CSSProperties = {
+    display: 'flex',
+    flexDirection: 'column',
+    height: '100%',
+};
+
+// A tall form scrolls inside its own region, above the footer, only while this can shrink below its content.
+const FORM_REGION_STYLE: React.CSSProperties = { flex: 1, minHeight: 0 };
 
 interface IntegrationPickerContentProps {
     // State flags
@@ -32,6 +44,7 @@ interface IntegrationPickerContentProps {
     connectorData: ConnectorConfig | null;
     hubData: HubData | null;
     fields: ConnectorConfigField[];
+    profiles?: ConnectorProfile[];
     notices?: AuthenticationNotice[];
     requirements?: SupportRequirements | null;
     guideUrl?: string | null;
@@ -51,6 +64,7 @@ interface IntegrationPickerContentProps {
     onChange: (data: Record<string, string>) => void;
     onValidationChange?: (isValid: boolean) => void;
     onCancelOAuth?: () => void;
+    onProfileChange: (integrationId: string) => void;
     editingSecrets?: Set<string>;
     setEditingSecrets?: (updater: (prev: Set<string>) => Set<string>) => void;
 }
@@ -63,6 +77,7 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
     connectorData,
     hubData,
     fields,
+    profiles,
     notices,
     requirements,
     guideUrl,
@@ -78,6 +93,7 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
     onChange,
     onValidationChange,
     onCancelOAuth,
+    onProfileChange,
     editingSecrets,
     setEditingSecrets,
 }) => {
@@ -138,22 +154,31 @@ export const IntegrationPickerContent: React.FC<IntegrationPickerContentProps> =
     // Form view (when integration is selected and connector data is available)
     if (connectorData) {
         return (
-            <IntegrationFormView
-                key={selectedIntegration?.integration_id}
-                fields={fields}
-                notices={notices}
-                requirements={requirements}
-                guideUrl={guideUrl}
-                linkedAtSignIn={linkedAtSignIn}
-                isOAuthFlow={isOAuthFlow}
-                error={connectionState.error}
-                onChange={onChange}
-                onValidationChange={onValidationChange}
-                integrationName={connectorData.name}
-                connectorKey={connectorData.key}
-                editingSecrets={editingSecrets}
-                setEditingSecrets={setEditingSecrets}
-            />
+            <div style={FORM_LAYOUT_STYLE}>
+                <ProfilePicker
+                    profiles={profiles}
+                    selectedProfileId={selectedIntegration.integration_id}
+                    onProfileChange={onProfileChange}
+                />
+                <div style={FORM_REGION_STYLE}>
+                    <IntegrationFormView
+                        key={selectedIntegration.integration_id}
+                        fields={fields}
+                        notices={notices}
+                        requirements={requirements}
+                        guideUrl={guideUrl}
+                        linkedAtSignIn={linkedAtSignIn}
+                        isOAuthFlow={isOAuthFlow}
+                        error={connectionState.error}
+                        onChange={onChange}
+                        onValidationChange={onValidationChange}
+                        integrationName={connectorData.name}
+                        connectorKey={connectorData.key}
+                        editingSecrets={editingSecrets}
+                        setEditingSecrets={setEditingSecrets}
+                    />
+                </div>
+            </div>
         );
     }
 
